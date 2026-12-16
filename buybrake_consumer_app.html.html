@@ -1,0 +1,3047 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BUYBRAKE — בלימת קנייה חכמה</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Heebo', system-ui, -apple-system, sans-serif;
+        }
+        body {
+            margin: 0;
+            overflow-x: hidden;
+        }
+        .arcade-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            background:
+                radial-gradient(ellipse 75% 58% at 8% 6%, rgba(34, 211, 238, 0.48), transparent 62%),
+                radial-gradient(ellipse 72% 56% at 92% 94%, rgba(6, 182, 212, 0.45), transparent 64%),
+                radial-gradient(ellipse 58% 44% at 88% 12%, rgba(16, 185, 129, 0.20), transparent 68%),
+                radial-gradient(ellipse 52% 42% at 50% 52%, rgba(14, 116, 144, 0.26), transparent 72%),
+                linear-gradient(155deg, #021320 0%, #052236 46%, #020912 100%);
+        }
+        .arcade-track-glow {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.72;
+        }
+        .arcade-track-glow svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .home-slow-circles {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .home-slow-circle {
+            position: absolute;
+            border-radius: 9999px;
+            border: 1.25px solid rgba(103, 232, 249, 0.38);
+            background: radial-gradient(circle at 35% 35%, rgba(165, 243, 252, 0.34), rgba(34, 211, 238, 0.08) 65%, transparent 100%);
+            box-shadow: 0 0 16px rgba(34, 211, 238, 0.24);
+            animation: homeSlowDrift var(--dur, 24s) ease-in-out infinite alternate;
+            animation-delay: var(--delay, 0s);
+        }
+        .home-tiny-circle {
+            position: absolute;
+            border-radius: 9999px;
+            background: rgba(165, 243, 252, 0.85);
+            box-shadow: 0 0 8px rgba(34, 211, 238, 0.55);
+            animation: homeSlowDrift var(--dur, 20s) ease-in-out infinite alternate;
+            animation-delay: var(--delay, 0s);
+        }
+        .home-subtle-line {
+            position: absolute;
+            height: 1.5px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, transparent 0%, rgba(165, 243, 252, 0.9) 55%, rgba(255, 255, 255, 0.95) 85%, transparent 100%);
+            box-shadow: 0 0 10px rgba(34, 211, 238, 0.65);
+            opacity: 0;
+            animation: homeLinePass var(--dur, 14s) linear infinite;
+            animation-delay: var(--delay, 0s);
+        }
+        @keyframes homeLinePass {
+            0%, 42% {
+                transform: translate3d(0, 0, 0) rotate(var(--rot, -16deg));
+                opacity: 0;
+            }
+            50% {
+                opacity: 0.78;
+            }
+            72% {
+                opacity: 0.68;
+            }
+            82%, 100% {
+                transform: translate3d(var(--tx, 340px), var(--ty, -98px), 0) rotate(var(--rot, -16deg));
+                opacity: 0;
+            }
+        }
+        @keyframes homeSlowDrift {
+            0% {
+                transform: translate3d(0, 0, 0) scale(0.95);
+                opacity: 0.35;
+            }
+            50% {
+                transform: translate3d(var(--mx, 45px), var(--my, -35px), 0) scale(1.06);
+                opacity: 0.72;
+            }
+            100% {
+                transform: translate3d(var(--ex, -30px), var(--ey, 40px), 0) scale(0.98);
+                opacity: 0.42;
+            }
+        }
+        .fb-group-surface {
+            background-color: #f0f2f5;
+            color: #050505;
+        }
+        .fb-group-card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.14), 0 1px 3px rgba(15, 23, 42, 0.06);
+            color: #050505;
+        }
+        .fb-group-input {
+            background-color: #f8fafc;
+            border: 1px solid #cbd5e1;
+            color: #050505;
+            transition: all 0.18s ease;
+        }
+        .fb-group-input:focus {
+            outline: none;
+            background-color: #ffffff;
+            border-color: #1877f2;
+            box-shadow: 0 0 0 3px rgba(24, 119, 242, 0.16);
+        }
+        .gallery-collage-grid {
+            display: grid;
+            gap: 4px;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #e2e8f0;
+        }
+        .gallery-collage-1 { grid-template-columns: 1fr; }
+        .gallery-collage-2 { grid-template-columns: repeat(2, 1fr); }
+        .gallery-collage-3 { grid-template-columns: repeat(2, 1fr); }
+        .gallery-collage-3 > :first-child { grid-column: span 2; }
+        .gallery-collage-4plus { grid-template-columns: repeat(2, 1fr); }
+        .subpage-header-bar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .back-menu-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            min-width: 184px;
+            padding: 0.72rem 1.45rem;
+            border-radius: 9999px;
+            background: linear-gradient(180deg, rgba(22, 16, 48, 0.94), rgba(8, 7, 24, 0.98));
+            border: 1.5px solid rgba(192, 132, 252, 0.58);
+            box-shadow: 0 0 24px rgba(168, 85, 247, 0.34), inset 0 1px 1px rgba(255, 255, 255, 0.24);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: transform 0.16s ease, border-color 0.2s ease;
+        }
+        .back-menu-pill:hover {
+            transform: translateY(-1px);
+            border-color: rgba(243, 232, 255, 0.95);
+        }
+        .check-top-info-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            min-width: 184px;
+            padding: 0.72rem 1.45rem;
+            border-radius: 9999px;
+            background: linear-gradient(180deg, rgba(22, 16, 48, 0.94), rgba(8, 7, 24, 0.98));
+            border: 1.5px solid rgba(192, 132, 252, 0.58);
+            box-shadow: 0 0 24px rgba(168, 85, 247, 0.34), inset 0 1px 1px rgba(255, 255, 255, 0.24);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 0.95rem;
+        }
+        .custom-gallery-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        .custom-gallery-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background: linear-gradient(180deg, rgba(3, 10, 18, 0.52) 0%, rgba(3, 10, 18, 0.68) 100%);
+        }
+        .purchase-check-ambient {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse 75% 58% at 8% 6%, rgba(168, 85, 247, 0.48), transparent 62%),
+                radial-gradient(ellipse 72% 56% at 92% 94%, rgba(236, 72, 153, 0.42), transparent 64%),
+                radial-gradient(ellipse 58% 44% at 88% 12%, rgba(99, 102, 241, 0.24), transparent 68%),
+                radial-gradient(ellipse 52% 42% at 50% 52%, rgba(107, 33, 168, 0.28), transparent 72%),
+                linear-gradient(155deg, #130424 0%, #240942 46%, #090314 100%);
+        }
+        .purchase-check-shapes {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            opacity: 0.78;
+        }
+        .purchase-check-shapes svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .check-subtle-bubbles {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .check-subtle-bubble {
+            position: absolute;
+            border-radius: 9999px;
+            border: 1.25px solid rgba(232, 121, 249, 0.36);
+            background: radial-gradient(circle at 35% 35%, rgba(245, 208, 254, 0.30), rgba(192, 132, 252, 0.08) 65%, transparent 100%);
+            box-shadow: 0 0 14px rgba(217, 70, 239, 0.22);
+            animation: homeSlowDrift var(--dur, 17s) ease-in-out infinite alternate;
+            animation-delay: var(--delay, 0s);
+        }
+        .check-tiny-bubble {
+            position: absolute;
+            border-radius: 9999px;
+            background: rgba(245, 208, 254, 0.85);
+            box-shadow: 0 0 8px rgba(217, 70, 239, 0.55);
+            animation: homeSlowDrift var(--dur, 14s) ease-in-out infinite alternate;
+            animation-delay: var(--delay, 0s);
+        }
+        .check-subtle-line {
+            position: absolute;
+            height: 1.5px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, transparent 0%, rgba(245, 208, 254, 0.9) 55%, rgba(255, 255, 255, 0.95) 85%, transparent 100%);
+            box-shadow: 0 0 10px rgba(217, 70, 239, 0.65);
+            opacity: 0;
+            animation: homeLinePass var(--dur, 13s) linear infinite;
+            animation-delay: var(--delay, 0s);
+        }
+        .brand-title-line {
+            position: relative;
+            display: inline-block;
+            font-style: italic;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            color: #ffffff;
+            text-shadow: 0 0 22px rgba(34, 211, 238, 0.45), 0 6px 20px rgba(0, 0, 0, 0.45);
+        }
+        .brand-title-line::after {
+            content: "";
+            position: absolute;
+            left: -48%;
+            right: -48%;
+            bottom: -10px;
+            height: 1.5px;
+            background: linear-gradient(90deg, transparent 0%, rgba(34, 211, 238, 0.25) 18%, rgba(165, 243, 252, 0.95) 50%, rgba(34, 211, 238, 0.25) 82%, transparent 100%);
+            box-shadow: 0 0 18px rgba(34, 211, 238, 0.85);
+        }
+        .stack-menu-btn {
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            min-height: 46px;
+            border-radius: 9999px;
+            background:
+                linear-gradient(180deg, rgba(165, 243, 252, 0.10) 0%, transparent 40%),
+                linear-gradient(180deg, rgba(8, 30, 48, 0.96) 0%, rgba(2, 9, 18, 0.99) 100%);
+            border: 1.5px solid rgba(34, 211, 238, 0.85);
+            box-shadow:
+                0 0 18px rgba(34, 211, 238, 0.28),
+                inset 0 1px 1px rgba(255, 255, 255, 0.24),
+                0 10px 24px rgba(0, 0, 0, 0.78);
+            backdrop-filter: blur(12px);
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease;
+        }
+        .stack-menu-btn:hover {
+            transform: translateY(-2px);
+            border-color: rgba(165, 243, 252, 1);
+            box-shadow: 0 0 28px rgba(34, 211, 238, 0.52), 0 14px 30px rgba(0, 0, 0, 0.84);
+        }
+        .glass-card {
+            background:
+                radial-gradient(circle at 85% 0%, rgba(34, 211, 238, 0.15), transparent 54%),
+                linear-gradient(165deg, rgba(12, 39, 64, 0.96), rgba(3, 12, 22, 0.98));
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(56, 189, 248, 0.34);
+            box-shadow: 0 26px 56px -18px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+        .check-hero-card {
+            position: relative;
+            overflow: hidden;
+            background:
+                radial-gradient(ellipse 80% 45% at 50% 0%, rgba(168, 85, 247, 0.24), transparent 62%),
+                linear-gradient(170deg, rgba(10, 22, 48, 0.94), rgba(4, 9, 22, 0.98));
+            backdrop-filter: blur(22px);
+            border: 2px solid rgba(192, 132, 252, 0.85);
+            box-shadow: 0 0 38px rgba(168, 85, 247, 0.35), 0 28px 60px -18px rgba(0, 0, 0, 0.92);
+        }
+        .neon-store-row {
+            background: linear-gradient(180deg, rgba(16, 7, 36, 0.92), rgba(8, 3, 20, 0.96));
+            border: 1.5px solid rgba(192, 132, 252, 0.58);
+            box-shadow: 0 0 18px rgba(168, 85, 247, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+        .neon-store-link-btn {
+            background: linear-gradient(180deg, rgba(38, 12, 74, 0.94), rgba(17, 6, 36, 0.98));
+            border: 1.25px solid rgba(192, 132, 252, 0.75);
+            color: #f3e8ff;
+            box-shadow: 0 0 14px rgba(168, 85, 247, 0.24);
+        }
+        .neon-emerald-waive-btn {
+            background: linear-gradient(180deg, #4ade80 0%, #16a34a 52%, #15803d 100%);
+            border: 1.5px solid rgba(220, 252, 231, 0.92);
+            box-shadow: 0 0 32px rgba(74, 222, 128, 0.62), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+        }
+        .store-logo-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 38px;
+            min-width: 52px;
+            padding: 0 13px;
+            border-radius: 10px;
+            font-weight: 900;
+            letter-spacing: 0.02em;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+        .smart-link-frame {
+            position: relative;
+            width: 100%;
+            max-width: 520px;
+            margin: 18px auto 0;
+            border-radius: 26px;
+            overflow: visible;
+            background:
+                radial-gradient(ellipse 85% 48% at 50% 0%, rgba(217, 70, 239, 0.22), transparent 62%),
+                linear-gradient(180deg, rgba(28, 10, 52, 0.72) 0%, rgba(15, 5, 30, 0.84) 100%);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1.5px solid rgba(217, 70, 239, 0.65);
+            box-shadow: 0 0 32px rgba(192, 132, 252, 0.24), inset 0 1px 1px rgba(255, 255, 255, 0.26), 0 22px 48px rgba(8, 2, 18, 0.76);
+        }
+        .smart-title-highlight {
+            background: linear-gradient(90deg, #e879f9 0%, #f472b6 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .smart-bottom-status-bar {
+            width: 100%;
+            max-width: 520px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 10px 20px;
+            border-radius: 9999px;
+            background: rgba(20, 7, 40, 0.72);
+            backdrop-filter: blur(18px);
+            border: 1.25px solid rgba(217, 70, 239, 0.42);
+            box-shadow: 0 0 22px rgba(168, 85, 247, 0.16);
+            font-size: 0.75rem;
+            color: rgba(250, 232, 255, 0.92);
+        }
+        .smart-link-top-badge {
+            position: absolute;
+            top: -26px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, rgba(46, 16, 82, 0.96), rgba(20, 7, 40, 0.98));
+            border: 1.5px solid rgba(232, 121, 249, 0.72);
+            box-shadow: 0 0 24px rgba(217, 70, 239, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.28);
+        }
+        .smart-link-pill-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 5px 6px 5px 14px;
+            min-height: 48px;
+            border-radius: 9999px;
+            background: rgba(12, 4, 24, 0.85);
+            border: 1.5px solid rgba(217, 70, 239, 0.42);
+            box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.72);
+        }
+        .smart-paste-pill-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 7px 16px;
+            border-radius: 9999px;
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.48) 0%, rgba(217, 70, 239, 0.38) 100%);
+            border: 1.25px solid rgba(245, 208, 254, 0.72);
+            box-shadow: 0 0 16px rgba(217, 70, 239, 0.28);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+        .smart-paste-pill-btn:hover {
+            border-color: #ffffff;
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.68) 0%, rgba(236, 72, 153, 0.58) 100%);
+        }
+        .smart-check-cta-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 48px;
+            padding: 11px 22px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #fda4af 0%, #f472b6 38%, #c026d3 74%, #9333ea 100%);
+            border: 1.5px solid rgba(255, 228, 230, 0.88);
+            box-shadow: 0 0 28px rgba(236, 72, 153, 0.48), inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 10px 26px rgba(12, 3, 24, 0.72);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease;
+        }
+        .smart-check-cta-btn:hover {
+            transform: translateY(-2px);
+            border-color: #ffffff;
+            box-shadow: 0 0 36px rgba(244, 114, 182, 0.65), 0 14px 30px rgba(12, 3, 24, 0.8);
+        }
+        .secondhand-neon-frame {
+            border-radius: 32px;
+            background:
+                linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(6, 78, 70, 0.45) 38%, rgba(2, 12, 22, 0.96) 100%);
+            backdrop-filter: blur(24px);
+            border: 2px solid rgba(94, 234, 212, 0.85);
+        }
+        .secondhand-screen-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse 75% 58% at 8% 6%, rgba(16, 185, 129, 0.46), transparent 62%),
+                radial-gradient(ellipse 72% 56% at 92% 94%, rgba(132, 204, 22, 0.36), transparent 64%),
+                radial-gradient(ellipse 58% 44% at 88% 12%, rgba(45, 212, 191, 0.24), transparent 68%),
+                radial-gradient(ellipse 52% 42% at 50% 52%, rgba(6, 95, 70, 0.34), transparent 72%),
+                linear-gradient(155deg, #021812 0%, #052e22 46%, #020d0a 100%);
+        }
+        .secondhand-screen-shapes {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            opacity: 0.75;
+        }
+        .secondhand-screen-shapes svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .secondhand-home-orb {
+            position: absolute;
+            border-radius: 9999px;
+            border: 1.25px solid rgba(110, 231, 183, 0.42);
+            background: radial-gradient(circle at 35% 35%, rgba(167, 243, 208, 0.34), rgba(16, 185, 129, 0.10) 65%, transparent 100%);
+            box-shadow: 0 0 16px rgba(52, 211, 153, 0.25);
+            animation: homeSlowDrift var(--dur, 24s) ease-in-out infinite alternate;
+            animation-delay: var(--delay, 0s);
+        }
+        .secondhand-home-dot {
+            position: absolute;
+            border-radius: 9999px;
+            background: rgba(167, 243, 208, 0.88);
+            box-shadow: 0 0 8px rgba(52, 211, 153, 0.58);
+            animation: homeSlowDrift var(--dur, 20s) ease-in-out infinite alternate;
+            animation-delay: var(--delay, 0s);
+        }
+        .secondhand-home-streak {
+            position: absolute;
+            height: 1.5px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, transparent 0%, rgba(110, 231, 183, 0.92) 55%, rgba(255, 255, 255, 0.95) 85%, transparent 100%);
+            box-shadow: 0 0 10px rgba(52, 211, 153, 0.65);
+            opacity: 0;
+            animation: homeLinePass var(--dur, 14s) linear infinite;
+            animation-delay: var(--delay, 0s);
+        }
+        body.secondhand-active-theme .back-menu-pill,
+        body.secondhand-active-theme .check-top-info-pill {
+            background: linear-gradient(180deg, rgba(6, 54, 41, 0.95), rgba(3, 22, 17, 0.98));
+            border-color: rgba(110, 231, 183, 0.85);
+            box-shadow: 0 0 24px rgba(16, 185, 129, 0.34), inset 0 1px 1px rgba(209, 250, 229, 0.28);
+            color: #ecfdf5;
+        }
+        body.secondhand-active-theme .back-menu-pill:hover {
+            border-color: rgba(209, 250, 229, 0.98);
+            box-shadow: 0 0 30px rgba(52, 211, 153, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.34);
+        }
+        .secondhand-neon-input {
+            background: rgba(8, 12, 20, 0.92);
+            border: 1.5px solid rgba(148, 163, 184, 0.48);
+            border-radius: 14px;
+        }
+        .secondhand-mint-cta {
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #7cf7c8 0%, #3ee6a8 45%, #16c784 100%);
+            color: #031c15;
+            font-weight: 900;
+        }
+        .goals-neon-card {
+            border-radius: 26px;
+            background:
+                radial-gradient(ellipse 80% 45% at 50% 0%, rgba(244, 63, 94, 0.28), transparent 62%),
+                linear-gradient(155deg, rgba(42, 10, 22, 0.95), rgba(18, 4, 12, 0.98));
+            backdrop-filter: blur(22px);
+            border: 1.75px solid rgba(251, 113, 133, 0.85);
+            box-shadow: 0 0 34px rgba(244, 63, 94, 0.26), 0 24px 50px -16px rgba(0, 0, 0, 0.9);
+        }
+        .goals-screen-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse 75% 58% at 8% 6%, rgba(239, 68, 68, 0.46), transparent 62%),
+                radial-gradient(ellipse 72% 56% at 92% 94%, rgba(249, 115, 22, 0.42), transparent 64%),
+                radial-gradient(ellipse 58% 44% at 88% 12%, rgba(251, 146, 60, 0.22), transparent 68%),
+                radial-gradient(ellipse 52% 42% at 50% 52%, rgba(153, 27, 27, 0.30), transparent 72%),
+                linear-gradient(155deg, #1b0408 0%, #340810 46%, #0d0205 100%);
+        }
+        .goals-screen-shapes {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            opacity: 0.72;
+        }
+        .goals-screen-shapes svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .goals-home-orb {
+            position: absolute;
+            border-radius: 9999px;
+            border: 1.25px solid rgba(253, 186, 116, 0.42);
+            background: radial-gradient(circle at 35% 35%, rgba(254, 215, 170, 0.34), rgba(239, 68, 68, 0.10) 65%, transparent 100%);
+            box-shadow: 0 0 16px rgba(249, 115, 22, 0.26);
+            animation: homeSlowDrift var(--dur, 24s) ease-in-out infinite alternate;
+            animation-delay: var(--delay, 0s);
+        }
+        .goals-home-dot {
+            position: absolute;
+            border-radius: 9999px;
+            background: rgba(254, 215, 170, 0.88);
+            box-shadow: 0 0 8px rgba(251, 146, 60, 0.58);
+            animation: homeSlowDrift var(--dur, 20s) ease-in-out infinite alternate;
+            animation-delay: var(--delay, 0s);
+        }
+        .goals-home-streak {
+            position: absolute;
+            height: 1.5px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, transparent 0%, rgba(253, 186, 116, 0.92) 55%, rgba(255, 255, 255, 0.95) 85%, transparent 100%);
+            box-shadow: 0 0 10px rgba(249, 115, 22, 0.65);
+            opacity: 0;
+            animation: homeLinePass var(--dur, 14s) linear infinite;
+            animation-delay: var(--delay, 0s);
+        }
+        .goals-neon-field {
+            background: rgba(24, 6, 13, 0.92);
+            border: 1.5px solid rgba(251, 113, 133, 0.45);
+            border-radius: 14px;
+        }
+        .goals-neon-field:focus {
+            outline: none;
+            border-color: rgba(253, 164, 175, 0.9);
+            box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.22);
+        }
+        body.goals-active-theme .back-menu-pill,
+        body.goals-active-theme .check-top-info-pill {
+            background: linear-gradient(180deg, rgba(58, 12, 22, 0.95), rgba(22, 4, 9, 0.98));
+            border-color: rgba(251, 113, 133, 0.85);
+            box-shadow: 0 0 24px rgba(244, 63, 94, 0.36), inset 0 1px 1px rgba(255, 215, 220, 0.28);
+            color: #fff1f2;
+        }
+        body.goals-active-theme .back-menu-pill:hover {
+            border-color: rgba(254, 205, 211, 0.98);
+            box-shadow: 0 0 30px rgba(251, 113, 133, 0.52), inset 0 1px 1px rgba(255, 255, 255, 0.34);
+        }
+        /* רקע אווירתי צהוב-זהב למסך היסטוריה בלבד */
+        .history-screen-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse 75% 58% at 8% 6%, rgba(250, 204, 21, 0.44), transparent 62%),
+                radial-gradient(ellipse 72% 56% at 92% 94%, rgba(245, 158, 11, 0.42), transparent 64%),
+                radial-gradient(ellipse 58% 44% at 88% 12%, rgba(253, 224, 71, 0.22), transparent 68%),
+                radial-gradient(ellipse 52% 42% at 50% 52%, rgba(161, 98, 7, 0.28), transparent 72%),
+                linear-gradient(155deg, #1a1302 0%, #312304 46%, #0c0901 100%);
+        }
+        .history-screen-shapes {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            opacity: 0.74;
+        }
+        .history-screen-shapes svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .history-home-orb {
+            position: absolute;
+            border-radius: 9999px;
+            border: 1.25px solid rgba(253, 224, 71, 0.44);
+            background: radial-gradient(circle at 35% 35%, rgba(254, 240, 138, 0.34), rgba(250, 204, 21, 0.10) 65%, transparent 100%);
+            box-shadow: 0 0 16px rgba(245, 158, 11, 0.25);
+            animation: homeSlowDrift var(--dur, 24s) ease-in-out infinite alternate;
+            animation-delay: var(--delay, 0s);
+        }
+        .history-home-dot {
+            position: absolute;
+            border-radius: 9999px;
+            background: rgba(254, 240, 138, 0.88);
+            box-shadow: 0 0 8px rgba(250, 204, 21, 0.58);
+            animation: homeSlowDrift var(--dur, 20s) ease-in-out infinite alternate;
+            animation-delay: var(--delay, 0s);
+        }
+        .history-home-streak {
+            position: absolute;
+            height: 1.5px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, transparent 0%, rgba(253, 224, 71, 0.92) 55%, rgba(255, 255, 255, 0.95) 85%, transparent 100%);
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+            opacity: 0;
+            animation: homeLinePass var(--dur, 14s) linear infinite;
+            animation-delay: var(--delay, 0s);
+        }
+        body.history-active-theme .back-menu-pill,
+        body.history-active-theme .check-top-info-pill {
+            background: linear-gradient(180deg, rgba(56, 39, 5, 0.95), rgba(20, 14, 2, 0.98));
+            border-color: rgba(253, 224, 71, 0.85);
+            box-shadow: 0 0 24px rgba(250, 204, 21, 0.34), inset 0 1px 1px rgba(254, 249, 195, 0.28);
+            color: #fefce8;
+        }
+        body.history-active-theme .back-menu-pill:hover {
+            border-color: rgba(254, 249, 195, 0.98);
+            box-shadow: 0 0 30px rgba(253, 224, 71, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.34);
+        }
+        body.history-active-theme .glass-card {
+            background:
+                radial-gradient(circle at 85% 0%, rgba(250, 204, 21, 0.16), transparent 54%),
+                linear-gradient(165deg, rgba(44, 30, 5, 0.96), rgba(14, 10, 2, 0.98));
+            border-color: rgba(250, 204, 21, 0.52);
+            box-shadow: 0 0 32px rgba(245, 158, 11, 0.2), 0 26px 56px -18px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(254, 240, 138, 0.18);
+        }
+        .smart-cart-card {
+            border-radius: 28px;
+            background: linear-gradient(160deg, rgba(8, 28, 48, 0.95), rgba(3, 12, 24, 0.98));
+            backdrop-filter: blur(22px);
+            border: 1.75px solid rgba(56, 189, 248, 0.62);
+        }
+        .cart-cat-pill {
+            padding: 0.42rem 0.85rem;
+            border-radius: 9999px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            border: 1px solid rgba(125, 211, 252, 0.32);
+            background: rgba(9, 24, 42, 0.85);
+            color: #bae6fd;
+            cursor: pointer;
+        }
+        .cart-cat-pill-active {
+            background: linear-gradient(135deg, #22d3ee 0%, #34d399 100%);
+            color: #031521 !important;
+            border-color: transparent;
+        }
+        .check-field-input {
+            background: rgba(3, 13, 23, 0.92);
+            border: 1px solid rgba(100, 116, 139, 0.45);
+        }
+        .countdown-ring {
+            transition: stroke-dashoffset 0.25s linear;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        /* שכבת וחלקיקי מסיבת קונפטי ותותח יום הולדת בעת הגעה ליעד */
+        .goal-party-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            pointer-events: none;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+        .goal-party-overlay.active {
+            opacity: 1;
+        }
+        .goal-party-piece {
+            position: absolute;
+            top: var(--start-y, 72%);
+            left: var(--start-x, 50%);
+            width: var(--w, 12px);
+            height: var(--h, 20px);
+            background: var(--color, #f43f5e);
+            border-radius: var(--radius, 3px);
+            box-shadow: 0 0 12px var(--color, rgba(251, 191, 36, 0.55));
+            opacity: 0;
+            transform: translate3d(0, 0, 0) rotate(0deg) scale(0.5);
+            animation: goalCannonBurst var(--dur, 2.4s) cubic-bezier(0.16, 0.88, 0.32, 1) forwards;
+            animation-delay: var(--delay, 0s);
+        }
+        .goal-party-streamer {
+            position: absolute;
+            top: var(--start-y, 74%);
+            left: var(--start-x, 50%);
+            width: 5px;
+            height: var(--len, 58px);
+            border-radius: 9999px;
+            background: linear-gradient(180deg, var(--color, #fde047), transparent);
+            opacity: 0;
+            transform: translate3d(0, 0, 0) rotate(var(--tilt, 0deg));
+            animation: goalCannonBurst var(--dur, 2.6s) cubic-bezier(0.18, 0.84, 0.35, 1) forwards;
+            animation-delay: var(--delay, 0s);
+        }
+        .goal-party-cannon {
+            position: fixed;
+            bottom: 18px;
+            z-index: 61;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            opacity: 0;
+            transform: translateY(24px) scale(0.82);
+            transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .goal-party-cannon.active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        .goal-party-cannon-left {
+            left: 22px;
+        }
+        .goal-party-cannon-right {
+            right: 22px;
+        }
+        .goal-party-banner {
+            padding: 8px 16px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #fb7185, #fbbf24, #34d399, #38bdf8);
+            color: #090512;
+            font-weight: 900;
+            font-size: 0.85rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+            white-space: nowrap;
+        }
+        @keyframes goalCannonBurst {
+            0% {
+                opacity: 0;
+                transform: translate3d(0, 0, 0) rotate(0deg) scale(0.45);
+            }
+            12% {
+                opacity: 1;
+            }
+            75% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+                transform: translate3d(var(--tx, 180px), var(--ty, -520px), 0) rotate(var(--spin, 540deg)) scale(1.05);
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center bg-[#030a12] text-slate-100 selection:bg-cyan-400 selection:text-slate-950 relative">
+    <div id="defaultBackdrop" class="arcade-backdrop"></div>
+    <div id="defaultTrackGlow" class="arcade-track-glow">
+        <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <path d="M1520,350 C1365,318 1262,225 1180,102 C1128,24 1076,-22 1012,-45" fill="none" stroke="#22d3ee" stroke-width="2.75" opacity="0.7" />
+            <path d="M-80,685 C115,715 245,805 335,945" fill="none" stroke="#22d3ee" stroke-width="2.75" opacity="0.7" />
+        </svg>
+    </div>
+    <div id="homeSlowCircles" class="home-slow-circles" aria-hidden="true">
+        <span class="home-slow-circle" style="top: 14%; left: 14%; width: 14px; height: 14px; --dur: 26s; --delay: -3s; --mx: 55px; --my: 38px; --ex: 20px; --ey: -28px;"></span>
+        <span class="home-slow-circle" style="top: 22%; right: 16%; width: 10px; height: 10px; --dur: 22s; --delay: -8s; --mx: -48px; --my: 42px; --ex: 24px; --ey: 18px;"></span>
+        <span class="home-slow-circle" style="top: 46%; left: 10%; width: 18px; height: 18px; --dur: 30s; --delay: -12s; --mx: 62px; --my: -44px; --ex: -18px; --ey: 32px;"></span>
+        <span class="home-slow-circle" style="top: 54%; right: 12%; width: 12px; height: 12px; --dur: 24s; --delay: -5s; --mx: -54px; --my: -36px; --ex: 22px; --ey: 28px;"></span>
+        <span class="home-slow-circle" style="bottom: 18%; left: 20%; width: 11px; height: 11px; --dur: 28s; --delay: -15s; --mx: 46px; --my: -50px; --ex: -25px; --ey: -15px;"></span>
+        <span class="home-slow-circle" style="bottom: 14%; right: 22%; width: 16px; height: 16px; --dur: 32s; --delay: -9s; --mx: -60px; --my: -42px; --ex: 18px; --ey: -26px;"></span>
+        <span class="home-slow-circle" style="top: 10%; left: 48%; width: 9px; height: 9px; --dur: 25s; --delay: -6s; --mx: 36px; --my: 44px; --ex: -32px; --ey: 18px;"></span>
+        <span class="home-tiny-circle" style="top: 18%; left: 26%; width: 3px; height: 3px; --dur: 19s; --delay: -2s; --mx: 42px; --my: 30px; --ex: -18px; --ey: 22px;"></span>
+        <span class="home-tiny-circle" style="top: 28%; right: 28%; width: 4px; height: 4px; --dur: 23s; --delay: -7s; --mx: -38px; --my: 35px; --ex: 20px; --ey: -16px;"></span>
+        <span class="home-tiny-circle" style="top: 38%; left: 22%; width: 2.5px; height: 2.5px; --dur: 21s; --delay: -11s; --mx: 48px; --my: -28px; --ex: -22px; --ey: 26px;"></span>
+        <span class="home-tiny-circle" style="top: 42%; right: 24%; width: 3.5px; height: 3.5px; --dur: 27s; --delay: -4s; --mx: -44px; --my: -32px; --ex: 16px; --ey: 24px;"></span>
+        <span class="home-tiny-circle" style="top: 62%; left: 16%; width: 3px; height: 3px; --dur: 20s; --delay: -14s; --mx: 36px; --my: -40px; --ex: -14px; --ey: 18px;"></span>
+        <span class="home-tiny-circle" style="top: 68%; right: 18%; width: 4px; height: 4px; --dur: 25s; --delay: -8s; --mx: -40px; --my: -34px; --ex: 24px; --ey: -20px;"></span>
+        <span class="home-subtle-line" style="top: 19%; left: 6%; width: 64px; --rot: -14deg; --dur: 13s; --delay: 1s; --tx: 360px; --ty: -90px;"></span>
+        <span class="home-subtle-line" style="top: 34%; right: 6%; width: 58px; --rot: 16deg; --dur: 15s; --delay: 4.5s; --tx: -350px; --ty: -100px;"></span>
+        <span class="home-subtle-line" style="top: 56%; left: 8%; width: 72px; --rot: -12deg; --dur: 12s; --delay: 2.5s; --tx: 380px; --ty: -81px;"></span>
+        <span class="home-subtle-line" style="bottom: 22%; right: 8%; width: 62px; --rot: 15deg; --dur: 14s; --delay: 6.5s; --tx: -360px; --ty: -96px;"></span>
+    </div>
+    <div id="customGalleryBackdrop" class="custom-gallery-backdrop hidden"></div>
+    <div id="customGalleryScrim" class="custom-gallery-scrim hidden"></div>
+    <div id="purchaseCheckAmbient" class="purchase-check-ambient hidden"></div>
+    <div id="secondHandScreenBackdrop" class="secondhand-screen-backdrop hidden"></div>
+    <div id="secondHandScreenShapes" class="secondhand-screen-shapes hidden" aria-hidden="true">
+        <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+            <defs>
+                <linearGradient id="secondHandGreenTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#34d399" stop-opacity="0.82" />
+                    <stop offset="60%" stop-color="#a3e635" stop-opacity="0.54" />
+                    <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.24" />
+                </linearGradient>
+                <linearGradient id="secondHandGreenBottom" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#a3e635" stop-opacity="0.66" />
+                    <stop offset="60%" stop-color="#10b981" stop-opacity="0.65" />
+                    <stop offset="100%" stop-color="#34d399" stop-opacity="0.26" />
+                </linearGradient>
+            </defs>
+            <path d="M1520,350 C1365,318 1262,225 1180,102 C1128,24 1076,-22 1012,-45" fill="none" stroke="url(#secondHandGreenTop)" stroke-width="2.75" opacity="0.72" />
+            <path d="M-80,685 C115,715 245,805 335,945" fill="none" stroke="url(#secondHandGreenBottom)" stroke-width="2.75" opacity="0.72" />
+        </svg>
+    </div>
+    <div id="secondHandScreenParticles" class="home-slow-circles hidden" aria-hidden="true">
+        <span class="secondhand-home-orb" style="top: 15%; left: 13%; width: 13px; height: 13px; --dur: 16s; --delay: -3s; --mx: 58px; --my: 42px; --ex: 24px; --ey: -30px;"></span>
+        <span class="secondhand-home-orb" style="top: 24%; right: 14%; width: 10px; height: 10px; --dur: 14s; --delay: -8s; --mx: -54px; --my: 46px; --ex: 26px; --ey: 22px;"></span>
+        <span class="secondhand-home-orb" style="top: 52%; left: 11%; width: 15px; height: 15px; --dur: 18s; --delay: -11s; --mx: 64px; --my: -46px; --ex: -22px; --ey: 34px;"></span>
+        <span class="secondhand-home-orb" style="top: 58%; right: 12%; width: 11px; height: 11px; --dur: 15s; --delay: -5s; --mx: -58px; --my: -40px; --ex: 26px; --ey: 30px;"></span>
+        <span class="secondhand-home-orb" style="bottom: 16%; left: 19%; width: 10px; height: 10px; --dur: 17s; --delay: -14s; --mx: 52px; --my: -52px; --ex: -28px; --ey: -18px;"></span>
+        <span class="secondhand-home-orb" style="bottom: 15%; right: 20%; width: 14px; height: 14px; --dur: 19s; --delay: -9s; --mx: -62px; --my: -44px; --ex: 22px; --ey: -28px;"></span>
+        <span class="secondhand-home-orb" style="top: 12%; left: 31%; width: 11px; height: 11px; --dur: 16.5s; --delay: -4s; --mx: 44px; --my: 36px; --ex: -20px; --ey: 24px;"></span>
+        <span class="secondhand-home-orb" style="top: 36%; right: 9%; width: 13px; height: 13px; --dur: 18s; --delay: -10s; --mx: -48px; --my: 38px; --ex: 18px; --ey: -26px;"></span>
+        <span class="secondhand-home-orb" style="bottom: 28%; left: 9%; width: 12px; height: 12px; --dur: 17.5s; --delay: -7s; --mx: 50px; --my: -38px; --ex: -18px; --ey: 22px;"></span>
+        <span class="secondhand-home-orb" style="bottom: 11%; right: 34%; width: 10px; height: 10px; --dur: 15.5s; --delay: -12s; --mx: -42px; --my: -34px; --ex: 20px; --ey: -18px;"></span>
+        <span class="secondhand-home-dot" style="top: 20%; left: 25%; width: 3px; height: 3px; --dur: 13s; --delay: -2s; --mx: 46px; --my: 34px; --ex: -22px; --ey: 26px;"></span>
+        <span class="secondhand-home-dot" style="top: 30%; right: 26%; width: 3.5px; height: 3.5px; --dur: 15s; --delay: -7s; --mx: -44px; --my: 38px; --ex: 24px; --ey: -18px;"></span>
+        <span class="secondhand-home-dot" style="top: 64%; left: 17%; width: 3px; height: 3px; --dur: 13.5s; --delay: -13s; --mx: 42px; --my: -42px; --ex: -16px; --ey: 22px;"></span>
+        <span class="secondhand-home-dot" style="top: 69%; right: 19%; width: 3.5px; height: 3.5px; --dur: 16s; --delay: -8s; --mx: -46px; --my: -38px; --ex: 26px; --ey: -24px;"></span>
+        <span class="secondhand-home-dot" style="top: 14%; right: 34%; width: 2.5px; height: 2.5px; --dur: 12.5s; --delay: -4s; --mx: -36px; --my: 32px; --ex: 18px; --ey: -22px;"></span>
+        <span class="secondhand-home-dot" style="top: 38%; left: 21%; width: 2.5px; height: 2.5px; --dur: 14.5s; --delay: -10s; --mx: 50px; --my: -34px; --ex: -24px; --ey: 28px;"></span>
+        <span class="secondhand-home-dot" style="top: 44%; right: 22%; width: 3px; height: 3px; --dur: 16.5s; --delay: -6s; --mx: -48px; --my: -36px; --ex: 20px; --ey: 26px;"></span>
+        <span class="secondhand-home-dot" style="bottom: 24%; left: 28%; width: 2.5px; height: 2.5px; --dur: 15.5s; --delay: -12s; --mx: 38px; --my: -40px; --ex: -18px; --ey: -16px;"></span>
+        <span class="secondhand-home-dot" style="bottom: 22%; right: 30%; width: 2.5px; height: 2.5px; --dur: 13.5s; --delay: -9s; --mx: -42px; --my: -36px; --ex: 22px; --ey: -20px;"></span>
+        <span class="secondhand-home-dot" style="top: 18%; left: 38%; width: 2.5px; height: 2.5px; --dur: 15s; --delay: -5s; --mx: 34px; --my: 28px; --ex: -16px; --ey: 24px;"></span>
+        <span class="secondhand-home-dot" style="top: 48%; left: 15%; width: 3px; height: 3px; --dur: 16s; --delay: -11s; --mx: 44px; --my: -32px; --ex: -22px; --ey: 26px;"></span>
+        <span class="secondhand-home-dot" style="top: 52%; right: 16%; width: 2.5px; height: 2.5px; --dur: 14s; --delay: -7s; --mx: -38px; --my: -34px; --ex: 18px; --ey: 22px;"></span>
+        <span class="secondhand-home-dot" style="bottom: 32%; left: 22%; width: 3px; height: 3px; --dur: 16.5s; --delay: -14s; --mx: 36px; --my: -38px; --ex: -20px; --ey: 18px;"></span>
+        <span class="secondhand-home-dot" style="bottom: 30%; right: 24%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -3s; --mx: -36px; --my: -32px; --ex: 16px; --ey: -16px;"></span>
+        <span class="secondhand-home-dot" style="top: 26%; left: 33%; width: 2.5px; height: 2.5px; --dur: 13.5s; --delay: -6s; --mx: 40px; --my: 30px; --ex: -18px; --ey: 22px;"></span>
+        <span class="secondhand-home-dot" style="top: 35%; right: 32%; width: 3px; height: 3px; --dur: 14.5s; --delay: -9s; --mx: -42px; --my: 28px; --ex: 20px; --ey: -20px;"></span>
+        <span class="secondhand-home-dot" style="top: 60%; left: 31%; width: 2.5px; height: 2.5px; --dur: 15s; --delay: -4s; --mx: 36px; --my: -34px; --ex: -16px; --ey: 18px;"></span>
+        <span class="secondhand-home-dot" style="top: 63%; right: 33%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -11s; --mx: -38px; --my: -30px; --ex: 18px; --ey: -18px;"></span>
+        <span class="secondhand-home-dot" style="bottom: 18%; left: 36%; width: 3px; height: 3px; --dur: 14s; --delay: -7s; --mx: 34px; --my: -36px; --ex: -18px; --ey: -14px;"></span>
+        <span class="secondhand-home-dot" style="bottom: 19%; right: 37%; width: 2.5px; height: 2.5px; --dur: 15.5s; --delay: -13s; --mx: -36px; --my: -32px; --ex: 16px; --ey: -16px;"></span>
+        <span class="secondhand-home-dot" style="top: 9%; left: 6%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -2s; --mx: 32px; --my: 26px; --ex: -14px; --ey: 18px;"></span>
+        <span class="secondhand-home-dot" style="top: 11%; right: 7%; width: 3px; height: 3px; --dur: 14.5s; --delay: -6s; --mx: -34px; --my: 28px; --ex: 16px; --ey: -15px;"></span>
+        <span class="secondhand-home-dot" style="top: 28%; left: 4%; width: 2.5px; height: 2.5px; --dur: 13.5s; --delay: -9s; --mx: 36px; --my: -24px; --ex: -12px; --ey: 20px;"></span>
+        <span class="secondhand-home-dot" style="top: 32%; right: 5%; width: 2.5px; height: 2.5px; --dur: 15s; --delay: -4s; --mx: -38px; --my: -26px; --ex: 14px; --ey: 18px;"></span>
+        <span class="secondhand-home-dot" style="top: 72%; left: 5%; width: 3px; height: 3px; --dur: 14s; --delay: -11s; --mx: 34px; --my: -30px; --ex: -15px; --ey: 16px;"></span>
+        <span class="secondhand-home-dot" style="top: 76%; right: 6%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -7s; --mx: -32px; --my: -28px; --ex: 15px; --ey: -14px;"></span>
+        <span class="secondhand-home-dot" style="bottom: 8%; left: 8%; width: 2.5px; height: 2.5px; --dur: 15.5s; --delay: -5s; --mx: 30px; --my: -26px; --ex: -14px; --ey: -12px;"></span>
+        <span class="secondhand-home-dot" style="bottom: 9%; right: 9%; width: 3px; height: 3px; --dur: 14s; --delay: -12s; --mx: -32px; --my: -24px; --ex: 14px; --ey: -14px;"></span>
+        <span class="secondhand-home-streak" style="top: 18%; left: 6%; width: 64px; --rot: -14deg; --dur: 12s; --delay: 1s; --tx: 360px; --ty: -90px;"></span>
+        <span class="secondhand-home-streak" style="top: 33%; right: 6%; width: 58px; --rot: 16deg; --dur: 14s; --delay: 4s; --tx: -350px; --ty: -100px;"></span>
+        <span class="secondhand-home-streak" style="top: 58%; left: 8%; width: 72px; --rot: -12deg; --dur: 11.5s; --delay: 2.5s; --tx: 380px; --ty: -81px;"></span>
+        <span class="secondhand-home-streak" style="bottom: 20%; right: 8%; width: 62px; --rot: 15deg; --dur: 13.5s; --delay: 6s; --tx: -360px; --ty: -96px;"></span>
+    </div>
+    <div id="goalsScreenBackdrop" class="goals-screen-backdrop hidden"></div>
+    <div id="goalsScreenShapes" class="goals-screen-shapes hidden" aria-hidden="true">
+        <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+            <defs>
+                <linearGradient id="goalsRedOrangeTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#f87171" stop-opacity="0.82" />
+                    <stop offset="60%" stop-color="#fb923c" stop-opacity="0.58" />
+                    <stop offset="100%" stop-color="#ef4444" stop-opacity="0.22" />
+                </linearGradient>
+                <linearGradient id="goalsRedOrangeBottom" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#fb923c" stop-opacity="0.72" />
+                    <stop offset="60%" stop-color="#ef4444" stop-opacity="0.65" />
+                    <stop offset="100%" stop-color="#f87171" stop-opacity="0.25" />
+                </linearGradient>
+            </defs>
+            <path d="M1520,350 C1365,318 1262,225 1180,102 C1128,24 1076,-22 1012,-45" fill="none" stroke="url(#goalsRedOrangeTop)" stroke-width="2.75" opacity="0.72" />
+            <path d="M-80,685 C115,715 245,805 335,945" fill="none" stroke="url(#goalsRedOrangeBottom)" stroke-width="2.75" opacity="0.72" />
+        </svg>
+    </div>
+    <div id="goalsScreenParticles" class="home-slow-circles hidden" aria-hidden="true">
+        <span class="goals-home-orb" style="top: 15%; left: 13%; width: 13px; height: 13px; --dur: 16s; --delay: -3s; --mx: 58px; --my: 42px; --ex: 24px; --ey: -30px;"></span>
+        <span class="goals-home-orb" style="top: 24%; right: 14%; width: 10px; height: 10px; --dur: 14s; --delay: -8s; --mx: -54px; --my: 46px; --ex: 26px; --ey: 22px;"></span>
+        <span class="goals-home-orb" style="top: 52%; left: 11%; width: 15px; height: 15px; --dur: 18s; --delay: -11s; --mx: 64px; --my: -46px; --ex: -22px; --ey: 34px;"></span>
+        <span class="goals-home-orb" style="top: 58%; right: 12%; width: 11px; height: 11px; --dur: 15s; --delay: -5s; --mx: -58px; --my: -40px; --ex: 26px; --ey: 30px;"></span>
+        <span class="goals-home-orb" style="bottom: 16%; left: 19%; width: 10px; height: 10px; --dur: 17s; --delay: -14s; --mx: 52px; --my: -52px; --ex: -28px; --ey: -18px;"></span>
+        <span class="goals-home-orb" style="bottom: 15%; right: 20%; width: 14px; height: 14px; --dur: 19s; --delay: -9s; --mx: -62px; --my: -44px; --ex: 22px; --ey: -28px;"></span>
+        <span class="goals-home-orb" style="top: 12%; left: 31%; width: 11px; height: 11px; --dur: 16.5s; --delay: -4s; --mx: 44px; --my: 36px; --ex: -20px; --ey: 24px;"></span>
+        <span class="goals-home-orb" style="top: 36%; right: 9%; width: 13px; height: 13px; --dur: 18s; --delay: -10s; --mx: -48px; --my: 38px; --ex: 18px; --ey: -26px;"></span>
+        <span class="goals-home-orb" style="bottom: 28%; left: 9%; width: 12px; height: 12px; --dur: 17.5s; --delay: -7s; --mx: 50px; --my: -38px; --ex: -18px; --ey: 22px;"></span>
+        <span class="goals-home-orb" style="bottom: 11%; right: 34%; width: 10px; height: 10px; --dur: 15.5s; --delay: -12s; --mx: -42px; --my: -34px; --ex: 20px; --ey: -18px;"></span>
+        <span class="goals-home-dot" style="top: 20%; left: 25%; width: 3px; height: 3px; --dur: 13s; --delay: -2s; --mx: 46px; --my: 34px; --ex: -22px; --ey: 26px;"></span>
+        <span class="goals-home-dot" style="top: 30%; right: 26%; width: 3.5px; height: 3.5px; --dur: 15s; --delay: -7s; --mx: -44px; --my: 38px; --ex: 24px; --ey: -18px;"></span>
+        <span class="goals-home-dot" style="top: 64%; left: 17%; width: 3px; height: 3px; --dur: 13.5s; --delay: -13s; --mx: 42px; --my: -42px; --ex: -16px; --ey: 22px;"></span>
+        <span class="goals-home-dot" style="top: 69%; right: 19%; width: 3.5px; height: 3.5px; --dur: 16s; --delay: -8s; --mx: -46px; --my: -38px; --ex: 26px; --ey: -24px;"></span>
+        <span class="goals-home-dot" style="top: 14%; right: 34%; width: 2.5px; height: 2.5px; --dur: 12.5s; --delay: -4s; --mx: -36px; --my: 32px; --ex: 18px; --ey: -22px;"></span>
+        <span class="goals-home-dot" style="top: 38%; left: 21%; width: 2.5px; height: 2.5px; --dur: 14.5s; --delay: -10s; --mx: 50px; --my: -34px; --ex: -24px; --ey: 28px;"></span>
+        <span class="goals-home-dot" style="top: 44%; right: 22%; width: 3px; height: 3px; --dur: 16.5s; --delay: -6s; --mx: -48px; --my: -36px; --ex: 20px; --ey: 26px;"></span>
+        <span class="goals-home-dot" style="bottom: 24%; left: 28%; width: 2.5px; height: 2.5px; --dur: 15.5s; --delay: -12s; --mx: 38px; --my: -40px; --ex: -18px; --ey: -16px;"></span>
+        <span class="goals-home-dot" style="bottom: 22%; right: 30%; width: 2.5px; height: 2.5px; --dur: 13.5s; --delay: -9s; --mx: -42px; --my: -36px; --ex: 22px; --ey: -20px;"></span>
+        <span class="goals-home-dot" style="top: 18%; left: 38%; width: 2.5px; height: 2.5px; --dur: 15s; --delay: -5s; --mx: 34px; --my: 28px; --ex: -16px; --ey: 24px;"></span>
+        <span class="goals-home-dot" style="top: 48%; left: 15%; width: 3px; height: 3px; --dur: 16s; --delay: -11s; --mx: 44px; --my: -32px; --ex: -22px; --ey: 26px;"></span>
+        <span class="goals-home-dot" style="top: 52%; right: 16%; width: 2.5px; height: 2.5px; --dur: 14s; --delay: -7s; --mx: -38px; --my: -34px; --ex: 18px; --ey: 22px;"></span>
+        <span class="goals-home-dot" style="bottom: 32%; left: 22%; width: 3px; height: 3px; --dur: 16.5s; --delay: -14s; --mx: 36px; --my: -38px; --ex: -20px; --ey: 18px;"></span>
+        <span class="goals-home-dot" style="bottom: 30%; right: 24%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -3s; --mx: -36px; --my: -32px; --ex: 16px; --ey: -16px;"></span>
+        <span class="goals-home-dot" style="top: 26%; left: 33%; width: 2.5px; height: 2.5px; --dur: 13.5s; --delay: -6s; --mx: 40px; --my: 30px; --ex: -18px; --ey: 22px;"></span>
+        <span class="goals-home-dot" style="top: 35%; right: 32%; width: 3px; height: 3px; --dur: 14.5s; --delay: -9s; --mx: -42px; --my: 28px; --ex: 20px; --ey: -20px;"></span>
+        <span class="goals-home-dot" style="top: 60%; left: 31%; width: 2.5px; height: 2.5px; --dur: 15s; --delay: -4s; --mx: 36px; --my: -34px; --ex: -16px; --ey: 18px;"></span>
+        <span class="goals-home-dot" style="top: 63%; right: 33%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -11s; --mx: -38px; --my: -30px; --ex: 18px; --ey: -18px;"></span>
+        <span class="goals-home-dot" style="bottom: 18%; left: 36%; width: 3px; height: 3px; --dur: 14s; --delay: -7s; --mx: 34px; --my: -36px; --ex: -18px; --ey: -14px;"></span>
+        <span class="goals-home-dot" style="bottom: 19%; right: 37%; width: 2.5px; height: 2.5px; --dur: 15.5s; --delay: -13s; --mx: -36px; --my: -32px; --ex: 16px; --ey: -16px;"></span>
+        <span class="goals-home-dot" style="top: 9%; left: 6%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -2s; --mx: 32px; --my: 26px; --ex: -14px; --ey: 18px;"></span>
+        <span class="goals-home-dot" style="top: 11%; right: 7%; width: 3px; height: 3px; --dur: 14.5s; --delay: -6s; --mx: -34px; --my: 28px; --ex: 16px; --ey: -15px;"></span>
+        <span class="goals-home-dot" style="top: 28%; left: 4%; width: 2.5px; height: 2.5px; --dur: 13.5s; --delay: -9s; --mx: 36px; --my: -24px; --ex: -12px; --ey: 20px;"></span>
+        <span class="goals-home-dot" style="top: 32%; right: 5%; width: 2.5px; height: 2.5px; --dur: 15s; --delay: -4s; --mx: -38px; --my: -26px; --ex: 14px; --ey: 18px;"></span>
+        <span class="goals-home-dot" style="top: 72%; left: 5%; width: 3px; height: 3px; --dur: 14s; --delay: -11s; --mx: 34px; --my: -30px; --ex: -15px; --ey: 16px;"></span>
+        <span class="goals-home-dot" style="top: 76%; right: 6%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -7s; --mx: -32px; --my: -28px; --ex: 15px; --ey: -14px;"></span>
+        <span class="goals-home-dot" style="bottom: 8%; left: 8%; width: 2.5px; height: 2.5px; --dur: 15.5s; --delay: -5s; --mx: 30px; --my: -26px; --ex: -14px; --ey: -12px;"></span>
+        <span class="goals-home-dot" style="bottom: 9%; right: 9%; width: 3px; height: 3px; --dur: 14s; --delay: -12s; --mx: -32px; --my: -24px; --ex: 14px; --ey: -14px;"></span>
+        <span class="goals-home-streak" style="top: 18%; left: 6%; width: 64px; --rot: -14deg; --dur: 12s; --delay: 1s; --tx: 360px; --ty: -90px;"></span>
+        <span class="goals-home-streak" style="top: 33%; right: 6%; width: 58px; --rot: 16deg; --dur: 14s; --delay: 4s; --tx: -350px; --ty: -100px;"></span>
+        <span class="goals-home-streak" style="top: 58%; left: 8%; width: 72px; --rot: -12deg; --dur: 11.5s; --delay: 2.5s; --tx: 380px; --ty: -81px;"></span>
+        <span class="goals-home-streak" style="bottom: 20%; right: 8%; width: 62px; --rot: 15deg; --dur: 13.5s; --delay: 6s; --tx: -360px; --ty: -96px;"></span>
+    </div>
+    <div id="historyScreenBackdrop" class="history-screen-backdrop hidden"></div>
+    <div id="historyScreenShapes" class="history-screen-shapes hidden" aria-hidden="true">
+        <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+            <defs>
+                <linearGradient id="historyYellowAmberTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fde047" stop-opacity="0.82" />
+                    <stop offset="60%" stop-color="#f59e0b" stop-opacity="0.58" />
+                    <stop offset="100%" stop-color="#eab308" stop-opacity="0.24" />
+                </linearGradient>
+                <linearGradient id="historyYellowAmberBottom" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.72" />
+                    <stop offset="60%" stop-color="#eab308" stop-opacity="0.65" />
+                    <stop offset="100%" stop-color="#fde047" stop-opacity="0.25" />
+                </linearGradient>
+            </defs>
+            <path d="M1520,350 C1365,318 1262,225 1180,102 C1128,24 1076,-22 1012,-45" fill="none" stroke="url(#historyYellowAmberTop)" stroke-width="2.75" opacity="0.72" />
+            <path d="M-80,685 C115,715 245,805 335,945" fill="none" stroke="url(#historyYellowAmberBottom)" stroke-width="2.75" opacity="0.72" />
+        </svg>
+    </div>
+    <div id="historyScreenParticles" class="home-slow-circles hidden" aria-hidden="true">
+        <span class="history-home-orb" style="top: 15%; left: 13%; width: 13px; height: 13px; --dur: 16s; --delay: -3s; --mx: 58px; --my: 42px; --ex: 24px; --ey: -30px;"></span>
+        <span class="history-home-orb" style="top: 24%; right: 14%; width: 10px; height: 10px; --dur: 14s; --delay: -8s; --mx: -54px; --my: 46px; --ex: 26px; --ey: 22px;"></span>
+        <span class="history-home-orb" style="top: 52%; left: 11%; width: 15px; height: 15px; --dur: 18s; --delay: -11s; --mx: 64px; --my: -46px; --ex: -22px; --ey: 34px;"></span>
+        <span class="history-home-orb" style="top: 58%; right: 12%; width: 11px; height: 11px; --dur: 15s; --delay: -5s; --mx: -58px; --my: -40px; --ex: 26px; --ey: 30px;"></span>
+        <span class="history-home-orb" style="bottom: 16%; left: 19%; width: 10px; height: 10px; --dur: 17s; --delay: -14s; --mx: 52px; --my: -52px; --ex: -28px; --ey: -18px;"></span>
+        <span class="history-home-orb" style="bottom: 15%; right: 20%; width: 14px; height: 14px; --dur: 19s; --delay: -9s; --mx: -62px; --my: -44px; --ex: 22px; --ey: -28px;"></span>
+        <span class="history-home-orb" style="top: 12%; left: 31%; width: 11px; height: 11px; --dur: 16.5s; --delay: -4s; --mx: 44px; --my: 36px; --ex: -20px; --ey: 24px;"></span>
+        <span class="history-home-orb" style="top: 36%; right: 9%; width: 13px; height: 13px; --dur: 18s; --delay: -10s; --mx: -48px; --my: 38px; --ex: 18px; --ey: -26px;"></span>
+        <span class="history-home-orb" style="bottom: 28%; left: 9%; width: 12px; height: 12px; --dur: 17.5s; --delay: -7s; --mx: 50px; --my: -38px; --ex: -18px; --ey: 22px;"></span>
+        <span class="history-home-orb" style="bottom: 11%; right: 34%; width: 10px; height: 10px; --dur: 15.5s; --delay: -12s; --mx: -42px; --my: -34px; --ex: 20px; --ey: -18px;"></span>
+        <span class="history-home-dot" style="top: 20%; left: 25%; width: 3px; height: 3px; --dur: 13s; --delay: -2s; --mx: 46px; --my: 34px; --ex: -22px; --ey: 26px;"></span>
+        <span class="history-home-dot" style="top: 30%; right: 26%; width: 3.5px; height: 3.5px; --dur: 15s; --delay: -7s; --mx: -44px; --my: 38px; --ex: 24px; --ey: -18px;"></span>
+        <span class="history-home-dot" style="top: 64%; left: 17%; width: 3px; height: 3px; --dur: 13.5s; --delay: -13s; --mx: 42px; --my: -42px; --ex: -16px; --ey: 22px;"></span>
+        <span class="history-home-dot" style="top: 69%; right: 19%; width: 3.5px; height: 3.5px; --dur: 16s; --delay: -8s; --mx: -46px; --my: -38px; --ex: 26px; --ey: -24px;"></span>
+        <span class="history-home-dot" style="top: 14%; right: 34%; width: 2.5px; height: 2.5px; --dur: 12.5s; --delay: -4s; --mx: -36px; --my: 32px; --ex: 18px; --ey: -22px;"></span>
+        <span class="history-home-dot" style="top: 38%; left: 21%; width: 2.5px; height: 2.5px; --dur: 14.5s; --delay: -10s; --mx: 50px; --my: -34px; --ex: -24px; --ey: 28px;"></span>
+        <span class="history-home-dot" style="top: 44%; right: 22%; width: 3px; height: 3px; --dur: 16.5s; --delay: -6s; --mx: -48px; --my: -36px; --ex: 20px; --ey: 26px;"></span>
+        <span class="history-home-dot" style="bottom: 24%; left: 28%; width: 2.5px; height: 2.5px; --dur: 15.5s; --delay: -12s; --mx: 38px; --my: -40px; --ex: -18px; --ey: -16px;"></span>
+        <span class="history-home-dot" style="bottom: 22%; right: 30%; width: 2.5px; height: 2.5px; --dur: 13.5s; --delay: -9s; --mx: -42px; --my: -36px; --ex: 22px; --ey: -20px;"></span>
+        <span class="history-home-dot" style="top: 18%; left: 38%; width: 2.5px; height: 2.5px; --dur: 15s; --delay: -5s; --mx: 34px; --my: 28px; --ex: -16px; --ey: 24px;"></span>
+        <span class="history-home-dot" style="top: 48%; left: 15%; width: 3px; height: 3px; --dur: 16s; --delay: -11s; --mx: 44px; --my: -32px; --ex: -22px; --ey: 26px;"></span>
+        <span class="history-home-dot" style="top: 52%; right: 16%; width: 2.5px; height: 2.5px; --dur: 14s; --delay: -7s; --mx: -38px; --my: -34px; --ex: 18px; --ey: 22px;"></span>
+        <span class="history-home-dot" style="bottom: 32%; left: 22%; width: 3px; height: 3px; --dur: 16.5s; --delay: -14s; --mx: 36px; --my: -38px; --ex: -20px; --ey: 18px;"></span>
+        <span class="history-home-dot" style="bottom: 30%; right: 24%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -3s; --mx: -36px; --my: -32px; --ex: 16px; --ey: -16px;"></span>
+        <span class="history-home-dot" style="top: 26%; left: 33%; width: 2.5px; height: 2.5px; --dur: 13.5s; --delay: -6s; --mx: 40px; --my: 30px; --ex: -18px; --ey: 22px;"></span>
+        <span class="history-home-dot" style="top: 35%; right: 32%; width: 3px; height: 3px; --dur: 14.5s; --delay: -9s; --mx: -42px; --my: 28px; --ex: 20px; --ey: -20px;"></span>
+        <span class="history-home-dot" style="top: 60%; left: 31%; width: 2.5px; height: 2.5px; --dur: 15s; --delay: -4s; --mx: 36px; --my: -34px; --ex: -16px; --ey: 18px;"></span>
+        <span class="history-home-dot" style="top: 63%; right: 33%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -11s; --mx: -38px; --my: -30px; --ex: 18px; --ey: -18px;"></span>
+        <span class="history-home-dot" style="bottom: 18%; left: 36%; width: 3px; height: 3px; --dur: 14s; --delay: -7s; --mx: 34px; --my: -36px; --ex: -18px; --ey: -14px;"></span>
+        <span class="history-home-dot" style="bottom: 19%; right: 37%; width: 2.5px; height: 2.5px; --dur: 15.5s; --delay: -13s; --mx: -36px; --my: -32px; --ex: 16px; --ey: -16px;"></span>
+        <span class="history-home-dot" style="top: 9%; left: 6%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -2s; --mx: 32px; --my: 26px; --ex: -14px; --ey: 18px;"></span>
+        <span class="history-home-dot" style="top: 11%; right: 7%; width: 3px; height: 3px; --dur: 14.5s; --delay: -6s; --mx: -34px; --my: 28px; --ex: 16px; --ey: -15px;"></span>
+        <span class="history-home-dot" style="top: 28%; left: 4%; width: 2.5px; height: 2.5px; --dur: 13.5s; --delay: -9s; --mx: 36px; --my: -24px; --ex: -12px; --ey: 20px;"></span>
+        <span class="history-home-dot" style="top: 32%; right: 5%; width: 2.5px; height: 2.5px; --dur: 15s; --delay: -4s; --mx: -38px; --my: -26px; --ex: 14px; --ey: 18px;"></span>
+        <span class="history-home-dot" style="top: 72%; left: 5%; width: 3px; height: 3px; --dur: 14s; --delay: -11s; --mx: 34px; --my: -30px; --ex: -15px; --ey: 16px;"></span>
+        <span class="history-home-dot" style="top: 76%; right: 6%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -7s; --mx: -32px; --my: -28px; --ex: 15px; --ey: -14px;"></span>
+        <span class="history-home-dot" style="bottom: 8%; left: 8%; width: 2.5px; height: 2.5px; --dur: 15.5s; --delay: -5s; --mx: 30px; --my: -26px; --ex: -14px; --ey: -12px;"></span>
+        <span class="history-home-dot" style="bottom: 9%; right: 9%; width: 3px; height: 3px; --dur: 14s; --delay: -12s; --mx: -32px; --my: -24px; --ex: 14px; --ey: -14px;"></span>
+        <span class="history-home-streak" style="top: 18%; left: 6%; width: 64px; --rot: -14deg; --dur: 12s; --delay: 1s; --tx: 360px; --ty: -90px;"></span>
+        <span class="history-home-streak" style="top: 33%; right: 6%; width: 58px; --rot: 16deg; --dur: 14s; --delay: 4s; --tx: -350px; --ty: -100px;"></span>
+        <span class="history-home-streak" style="top: 58%; left: 8%; width: 72px; --rot: -12deg; --dur: 11.5s; --delay: 2.5s; --tx: 380px; --ty: -81px;"></span>
+        <span class="history-home-streak" style="bottom: 20%; right: 8%; width: 62px; --rot: 15deg; --dur: 13.5s; --delay: 6s; --tx: -360px; --ty: -96px;"></span>
+    </div>
+    <div id="purchaseCheckShapes" class="purchase-check-shapes hidden" aria-hidden="true">
+        <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+            <defs>
+                <linearGradient id="purpleWaveLineTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#e879f9" stop-opacity="0.85" />
+                    <stop offset="55%" stop-color="#a855f7" stop-opacity="0.65" />
+                    <stop offset="100%" stop-color="#818cf8" stop-opacity="0.25" />
+                </linearGradient>
+                <linearGradient id="purpleWaveLineBottom" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#f472b6" stop-opacity="0.75" />
+                    <stop offset="55%" stop-color="#c084fc" stop-opacity="0.75" />
+                    <stop offset="100%" stop-color="#818cf8" stop-opacity="0.3" />
+                </linearGradient>
+            </defs>
+            <path d="M1520,350 C1365,318 1262,225 1180,102 C1128,24 1076,-22 1012,-45" fill="none" stroke="url(#purpleWaveLineTop)" stroke-width="2.75" opacity="0.75" />
+            <path d="M-80,685 C115,715 245,805 335,945" fill="none" stroke="url(#purpleWaveLineBottom)" stroke-width="2.75" opacity="0.75" />
+        </svg>
+    </div>
+    <div id="purchaseCheckBubbles" class="check-subtle-bubbles hidden" aria-hidden="true">
+        <span class="check-subtle-bubble" style="top: 15%; left: 13%; width: 13px; height: 13px; --dur: 16s; --delay: -3s; --mx: 58px; --my: 42px; --ex: 24px; --ey: -30px;"></span>
+        <span class="check-subtle-bubble" style="top: 24%; right: 14%; width: 10px; height: 10px; --dur: 14s; --delay: -8s; --mx: -54px; --my: 46px; --ex: 26px; --ey: 22px;"></span>
+        <span class="check-subtle-bubble" style="top: 52%; left: 11%; width: 15px; height: 15px; --dur: 18s; --delay: -11s; --mx: 64px; --my: -46px; --ex: -22px; --ey: 34px;"></span>
+        <span class="check-subtle-bubble" style="top: 58%; right: 12%; width: 11px; height: 11px; --dur: 15s; --delay: -5s; --mx: -58px; --my: -40px; --ex: 26px; --ey: 30px;"></span>
+        <span class="check-subtle-bubble" style="bottom: 16%; left: 19%; width: 10px; height: 10px; --dur: 17s; --delay: -14s; --mx: 52px; --my: -52px; --ex: -28px; --ey: -18px;"></span>
+        <span class="check-subtle-bubble" style="bottom: 15%; right: 20%; width: 14px; height: 14px; --dur: 19s; --delay: -9s; --mx: -62px; --my: -44px; --ex: 22px; --ey: -28px;"></span>
+        <span class="check-subtle-bubble" style="top: 12%; left: 31%; width: 11px; height: 11px; --dur: 16.5s; --delay: -4s; --mx: 44px; --my: 36px; --ex: -20px; --ey: 24px;"></span>
+        <span class="check-subtle-bubble" style="top: 36%; right: 9%; width: 13px; height: 13px; --dur: 18s; --delay: -10s; --mx: -48px; --my: 38px; --ex: 18px; --ey: -26px;"></span>
+        <span class="check-subtle-bubble" style="bottom: 28%; left: 9%; width: 12px; height: 12px; --dur: 17.5s; --delay: -7s; --mx: 50px; --my: -38px; --ex: -18px; --ey: 22px;"></span>
+        <span class="check-subtle-bubble" style="bottom: 11%; right: 34%; width: 10px; height: 10px; --dur: 15.5s; --delay: -12s; --mx: -42px; --my: -34px; --ex: 20px; --ey: -18px;"></span>
+        <span class="check-tiny-bubble" style="top: 20%; left: 25%; width: 3px; height: 3px; --dur: 13s; --delay: -2s; --mx: 46px; --my: 34px; --ex: -22px; --ey: 26px;"></span>
+        <span class="check-tiny-bubble" style="top: 30%; right: 26%; width: 3.5px; height: 3.5px; --dur: 15s; --delay: -7s; --mx: -44px; --my: 38px; --ex: 24px; --ey: -18px;"></span>
+        <span class="check-tiny-bubble" style="top: 64%; left: 17%; width: 3px; height: 3px; --dur: 13.5s; --delay: -13s; --mx: 42px; --my: -42px; --ex: -16px; --ey: 22px;"></span>
+        <span class="check-tiny-bubble" style="top: 69%; right: 19%; width: 3.5px; height: 3.5px; --dur: 16s; --delay: -8s; --mx: -46px; --my: -38px; --ex: 26px; --ey: -24px;"></span>
+        <span class="check-tiny-bubble" style="top: 14%; right: 34%; width: 2.5px; height: 2.5px; --dur: 12.5s; --delay: -4s; --mx: -36px; --my: 32px; --ex: 18px; --ey: -22px;"></span>
+        <span class="check-tiny-bubble" style="top: 38%; left: 21%; width: 2.5px; height: 2.5px; --dur: 14.5s; --delay: -10s; --mx: 50px; --my: -34px; --ex: -24px; --ey: 28px;"></span>
+        <span class="check-tiny-bubble" style="top: 44%; right: 22%; width: 3px; height: 3px; --dur: 16.5s; --delay: -6s; --mx: -48px; --my: -36px; --ex: 20px; --ey: 26px;"></span>
+        <span class="check-tiny-bubble" style="bottom: 24%; left: 28%; width: 2.5px; height: 2.5px; --dur: 15.5s; --delay: -12s; --mx: 38px; --my: -40px; --ex: -18px; --ey: -16px;"></span>
+        <span class="check-tiny-bubble" style="bottom: 22%; right: 30%; width: 2.5px; height: 2.5px; --dur: 13.5s; --delay: -9s; --mx: -42px; --my: -36px; --ex: 22px; --ey: -20px;"></span>
+        <span class="check-tiny-bubble" style="top: 18%; left: 38%; width: 2.5px; height: 2.5px; --dur: 15s; --delay: -5s; --mx: 34px; --my: 28px; --ex: -16px; --ey: 24px;"></span>
+        <span class="check-tiny-bubble" style="top: 48%; left: 15%; width: 3px; height: 3px; --dur: 16s; --delay: -11s; --mx: 44px; --my: -32px; --ex: -22px; --ey: 26px;"></span>
+        <span class="check-tiny-bubble" style="top: 52%; right: 16%; width: 2.5px; height: 2.5px; --dur: 14s; --delay: -7s; --mx: -38px; --my: -34px; --ex: 18px; --ey: 22px;"></span>
+        <span class="check-tiny-bubble" style="bottom: 32%; left: 22%; width: 3px; height: 3px; --dur: 16.5s; --delay: -14s; --mx: 36px; --my: -38px; --ex: -20px; --ey: 18px;"></span>
+        <span class="check-tiny-bubble" style="bottom: 30%; right: 24%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -3s; --mx: -36px; --my: -32px; --ex: 16px; --ey: -16px;"></span>
+        <span class="check-tiny-bubble" style="top: 26%; left: 33%; width: 2.5px; height: 2.5px; --dur: 13.5s; --delay: -6s; --mx: 40px; --my: 30px; --ex: -18px; --ey: 22px;"></span>
+        <span class="check-tiny-bubble" style="top: 35%; right: 32%; width: 3px; height: 3px; --dur: 14.5s; --delay: -9s; --mx: -42px; --my: 28px; --ex: 20px; --ey: -20px;"></span>
+        <span class="check-tiny-bubble" style="top: 60%; left: 31%; width: 2.5px; height: 2.5px; --dur: 15s; --delay: -4s; --mx: 36px; --my: -34px; --ex: -16px; --ey: 18px;"></span>
+        <span class="check-tiny-bubble" style="top: 63%; right: 33%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -11s; --mx: -38px; --my: -30px; --ex: 18px; --ey: -18px;"></span>
+        <span class="check-tiny-bubble" style="bottom: 18%; left: 36%; width: 3px; height: 3px; --dur: 14s; --delay: -7s; --mx: 34px; --my: -36px; --ex: -18px; --ey: -14px;"></span>
+        <span class="check-tiny-bubble" style="bottom: 19%; right: 37%; width: 2.5px; height: 2.5px; --dur: 15.5s; --delay: -13s; --mx: -36px; --my: -32px; --ex: 16px; --ey: -16px;"></span>
+        <span class="check-tiny-bubble" style="top: 9%; left: 6%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -2s; --mx: 32px; --my: 26px; --ex: -14px; --ey: 18px;"></span>
+        <span class="check-tiny-bubble" style="top: 11%; right: 7%; width: 3px; height: 3px; --dur: 14.5s; --delay: -6s; --mx: -34px; --my: 28px; --ex: 16px; --ey: -15px;"></span>
+        <span class="check-tiny-bubble" style="top: 28%; left: 4%; width: 2.5px; height: 2.5px; --dur: 13.5s; --delay: -9s; --mx: 36px; --my: -24px; --ex: -12px; --ey: 20px;"></span>
+        <span class="check-tiny-bubble" style="top: 32%; right: 5%; width: 2.5px; height: 2.5px; --dur: 15s; --delay: -4s; --mx: -38px; --my: -26px; --ex: 14px; --ey: 18px;"></span>
+        <span class="check-tiny-bubble" style="top: 72%; left: 5%; width: 3px; height: 3px; --dur: 14s; --delay: -11s; --mx: 34px; --my: -30px; --ex: -15px; --ey: 16px;"></span>
+        <span class="check-tiny-bubble" style="top: 76%; right: 6%; width: 2.5px; height: 2.5px; --dur: 13s; --delay: -7s; --mx: -32px; --my: -28px; --ex: 15px; --ey: -14px;"></span>
+        <span class="check-tiny-bubble" style="bottom: 8%; left: 8%; width: 2.5px; height: 2.5px; --dur: 15.5s; --delay: -5s; --mx: 30px; --my: -26px; --ex: -14px; --ey: -12px;"></span>
+        <span class="check-tiny-bubble" style="bottom: 9%; right: 9%; width: 3px; height: 3px; --dur: 14s; --delay: -12s; --mx: -32px; --my: -24px; --ex: 14px; --ey: -14px;"></span>
+        <span class="check-subtle-line" style="top: 18%; left: 6%; width: 64px; --rot: -14deg; --dur: 12s; --delay: 1s; --tx: 360px; --ty: -90px;"></span>
+        <span class="check-subtle-line" style="top: 33%; right: 6%; width: 58px; --rot: 16deg; --dur: 14s; --delay: 4s; --tx: -350px; --ty: -100px;"></span>
+        <span class="check-subtle-line" style="top: 58%; left: 8%; width: 72px; --rot: -12deg; --dur: 11.5s; --delay: 2.5s; --tx: 380px; --ty: -81px;"></span>
+        <span class="check-subtle-line" style="bottom: 20%; right: 8%; width: 62px; --rot: 15deg; --dur: 13.5s; --delay: 6s; --tx: -360px; --ty: -96px;"></span>
+    </div>
+
+    <div id="celebrationToast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-3 transition-all duration-300 flex items-center gap-2 px-4 py-2.5 rounded-full bg-slate-900/95 border border-cyan-400/60 shadow-2xl text-white text-xs font-extrabold">
+        <span id="toastEmoji">🎉</span>
+        <span id="toastText"></span>
+    </div>
+
+    <!-- שכבת מסיבה ותותחי קונפטי בעת השלמת יעד -->
+    <div id="goalPartyOverlay" class="goal-party-overlay" aria-hidden="true"></div>
+    <div id="goalPartyCannonLeft" class="goal-party-cannon goal-party-cannon-left" aria-hidden="true">
+        <span class="goal-party-banner">🎉 היעד הושלם! מסיבה!</span>
+        <span class="text-5xl drop-shadow-[0_6px_18px_rgba(251,191,36,0.65)]">🎉</span>
+    </div>
+    <div id="goalPartyCannonRight" class="goal-party-cannon goal-party-cannon-right" aria-hidden="true">
+        <span class="goal-party-banner">🥳 כל הכסף נחסך!</span>
+        <span class="text-5xl drop-shadow-[0_6px_18px_rgba(244,63,94,0.65)]">🎊</span>
+    </div>
+
+    <input id="galleryBgInput" type="file" accept="image/*" class="hidden" onchange="handleGalleryBgChange(event)">
+    <input id="communityGalleryPhotosInput" type="file" accept="image/*" multiple class="hidden" onchange="handleCommunityGalleryPhotosSelected(event)">
+
+    <div id="mainShell" class="relative z-10 w-full max-w-[540px] min-h-screen flex flex-col items-center justify-center px-4 py-8 gap-6">
+        <!-- דף ראשי -->
+        <div id="homeScreen" class="w-full flex flex-col items-center justify-center gap-8">
+            <header class="text-center mb-1">
+                <h1 class="brand-title-line text-4xl sm:text-[44px] text-white">
+                    BUY<span class="text-cyan-400">BREAK</span>
+                </h1>
+            </header>
+
+            <nav aria-label="תפריט ראשי" class="w-full max-w-[360px] mx-auto flex flex-col gap-3">
+                <button id="nav-check" type="button" onclick="openPage('check')" class="stack-menu-btn w-full py-2.5 px-6 text-white font-bold text-[15.5px] sm:text-[17px] leading-none flex items-center justify-center gap-2">
+                    <span>בדיקת קנייה</span>
+                    <span>🛡️</span>
+                </button>
+                <button id="nav-secondhand" type="button" onclick="openPage('secondhand')" class="stack-menu-btn w-full py-2.5 px-6 text-white font-bold text-[15.5px] sm:text-[17px] leading-none flex items-center justify-center gap-2">
+                    <span>קנייה מיד 2</span>
+                    <span>♻️</span>
+                </button>
+                <button id="nav-cart" type="button" onclick="openPage('cart')" class="stack-menu-btn w-full py-2.5 px-6 text-white font-bold text-[15.5px] sm:text-[17px] leading-none flex items-center justify-center gap-2">
+                    <span>סל קניות</span>
+                    <span>🛒</span>
+                </button>
+                <button id="nav-goals" type="button" onclick="openPage('goals')" class="stack-menu-btn w-full py-2.5 px-6 text-white font-bold text-[15.5px] sm:text-[17px] leading-none flex items-center justify-center gap-2">
+                    <span>יעדים</span>
+                    <span>🎯</span>
+                </button>
+                <button id="nav-jobs" type="button" onclick="openPage('jobs')" class="stack-menu-btn w-full py-2.5 px-6 text-white font-bold text-[15.5px] sm:text-[17px] leading-none flex items-center justify-center gap-2">
+                    <span>קהילות</span>
+                    <span>👥</span>
+                </button>
+                <button id="nav-history" type="button" onclick="openPage('history')" class="stack-menu-btn w-full py-2.5 px-6 text-white font-bold text-[15.5px] sm:text-[17px] leading-none flex items-center justify-center gap-2">
+                    <span>היסטוריה</span>
+                    <span>📜</span>
+                </button>
+                <button id="nav-settings" type="button" onclick="openPage('settings')" class="stack-menu-btn w-full py-2.5 px-6 text-white font-bold text-[15.5px] sm:text-[17px] leading-none flex items-center justify-center gap-2">
+                    <span>הגדרות</span>
+                    <span>⚙️</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- דפים פנימיים -->
+        <main id="panelsContainer" class="hidden w-full max-w-[820px] mx-auto flex flex-col gap-5">
+            <div id="subpageInnerWrapper" class="w-full flex flex-col gap-5">
+                <div id="topSubpageBar" class="subpage-header-bar">
+                    <button type="button" onclick="goHome()" class="back-menu-pill">
+                        <span>←</span>
+                        <span>חזרה לתפריט</span>
+                    </button>
+                    <span id="currentPageTitleBadge" class="check-top-info-pill"></span>
+                </div>
+
+                <!-- מסך 1: בדיקת קנייה -->
+                <section id="view-check" class="hidden flex flex-col justify-start gap-3.5 pt-7 sm:pt-10">
+                    <div id="checkInputCard" class="smart-link-frame px-5 pt-10 pb-5 sm:px-8 sm:pt-11 sm:pb-6 flex flex-col gap-3.5">
+                        <div class="smart-link-top-badge text-white">
+                            <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                            </svg>
+                        </div>
+
+                        <div class="flex flex-col items-center text-center gap-1">
+                            <h3 class="text-2xl sm:text-[28px] font-black text-white leading-tight tracking-tight">
+                                בדיקת קנייה <span class="smart-title-highlight">חכמה</span>
+                            </h3>
+                            <p class="text-[11.5px] text-purple-100/80 max-w-md leading-relaxed">
+                                הדביקו קישור או הזינו שם ומחיר כדי לבדוק חיסכון ולהפעיל בלימה חכמה לפני רכישה.
+                            </p>
+                        </div>
+
+                        <form onsubmit="handleCustomCheckSubmit(event)" class="flex flex-col gap-3 mt-0.5">
+                            <div class="smart-link-pill-bar">
+                                <button id="smartPasteBtn" type="button" onclick="handlePasteUrlClick()" class="smart-paste-pill-btn shrink-0" title="הדבק מהלוח">
+                                    <span>📋</span>
+                                    <span>הדבק</span>
+                                </button>
+                                <input id="inputProductUrl" type="text" dir="auto" oninput="handleAutoUrlInput()" onpaste="handleDirectPasteEvent()" placeholder="...הדביקו כאן קישור למוצר..." class="flex-1 min-w-0 bg-transparent py-1.5 px-2.5 text-xs sm:text-sm text-white placeholder-purple-200/50 focus:outline-none text-center">
+                                <button type="button" onclick="clearCheckInputs()" title="נקה קישור" class="px-2 py-1 rounded-full text-purple-200/75 hover:text-white text-xs font-bold shrink-0">✕</button>
+                            </div>
+
+                            <div id="manualFallbackFields" class="hidden flex flex-col gap-2 p-3 rounded-2xl bg-slate-950/70 border border-purple-400/25">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-purple-100/75 mb-1">שם המוצר</label>
+                                        <input id="inputProductName" type="text" placeholder="למשל: אופני הרים polygon cascade 2" class="check-field-input w-full px-3 py-2 rounded-xl text-xs text-white placeholder-slate-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-purple-100/75 mb-1">מחיר (₪)</label>
+                                        <input id="inputProductPrice" type="number" min="5" max="10000000" placeholder="הזן מחיר ב-₪ (למשל 1690)" class="check-field-input w-full px-3 py-2 rounded-xl text-xs text-white placeholder-slate-500">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="smart-check-cta-btn w-full">
+                                <span>בדוק קנייה עכשיו</span>
+                                <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-sky-400/90 text-slate-950 text-xs font-black shadow-sm">✓</span>
+                            </button>
+
+                            <div class="flex items-center justify-center text-[11px] text-purple-100/85 pt-0.5">
+                                <button type="button" onclick="toggleManualFields()" class="hover:text-white transition font-semibold">
+                                    הזנה ידנית (שם + מחיר)
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div id="checkBottomHintBar" class="smart-bottom-status-bar">
+                        <span>💡 המתנה חכמה של 10 שניות לפני רכישה</span>
+                        <span class="text-purple-300/45">|</span>
+                        <button type="button" onclick="toggleManualFields()" class="hover:text-white transition font-bold">
+                            הזנה: ידנית
+                        </button>
+                    </div>
+
+                    <div id="checkBrakeCard" class="hidden glass-card check-hero-card rounded-3xl p-4 sm:p-6 flex flex-col gap-3.5">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0 flex-1">
+                                <div id="brakeProductVisualBox" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-purple-950/70 border border-purple-400/60 flex items-center justify-center shrink-0 overflow-hidden p-1.5"></div>
+                                <div class="min-w-0 flex-1 text-right">
+                                    <h3 id="brakeProductTitle" class="text-xl sm:text-2xl font-black text-white truncate">מוצר</h3>
+                                    <div class="flex items-center justify-start gap-2 mt-1.5 flex-wrap">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-900/95 border border-cyan-400/50 text-cyan-200 font-black text-xs">
+                                            <span>🛒</span>
+                                            <span id="brakeOriginalPrice">0 ₪</span>
+                                        </span>
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-950/90 border border-emerald-400/60 text-emerald-300 font-extrabold text-[11px]">
+                                            <span>₪ חיסכון <span id="brakeBestSavings">0 ₪</span></span>
+                                        </span>
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-purple-950/90 border border-purple-400/60 text-purple-200 font-extrabold text-[11px]">
+                                            <span><span id="brakeGoalImpact">0%</span> מהיעד</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="relative w-16 h-16 shrink-0 flex items-center justify-center rounded-full bg-slate-950/90 border-2 border-purple-400/65 shadow-[0_0_20px_rgba(168,85,247,0.35)]">
+                                <svg class="w-16 h-16" viewBox="0 0 64 64">
+                                    <circle cx="32" cy="32" r="27" stroke="rgba(88, 28, 135, 0.55)" stroke-width="4" fill="none" />
+                                    <circle id="timerRing" class="countdown-ring" cx="32" cy="32" r="27" stroke="#c084fc" stroke-width="4" fill="none" stroke-dasharray="169.6" stroke-dashoffset="0" stroke-linecap="round" />
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
+                                    <span class="text-[10px] font-bold text-purple-200/80">שניות</span>
+                                    <span id="brakeCountdownNum" class="text-lg font-black text-white">10</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="checkSmartVerdictBanner" class="p-2.5 sm:px-3.5 rounded-2xl bg-purple-950/55 border border-purple-400/45 flex items-center justify-between gap-2.5 text-xs">
+                            <span id="checkSmartVerdictText" class="text-purple-100/95 font-bold leading-snug text-right flex-1">
+                                קישורים ישירים לעמודי המוצר והשוואת מחירים.
+                            </span>
+                            <button type="button" onclick="saveBestDealDiffToGoal()" id="btnSaveDealDiff" class="px-3 py-1.5 rounded-xl bg-sky-950/90 hover:bg-sky-900 border border-sky-400/70 text-sky-200 font-black text-[11px] shrink-0 transition">
+                                חסוך פער (<span id="brakeDiffAmount">0 ₪</span>)
+                            </button>
+                        </div>
+
+                        <div id="brakeAlternativesList" class="flex flex-col gap-2.5"></div>
+
+                        <button type="button" onclick="confirmFullSave()" class="neon-emerald-waive-btn w-full py-3.5 px-5 rounded-full text-white font-black text-sm sm:text-base transition flex items-center justify-center gap-2">
+                            <span>🛡️</span>
+                            <span>וותר וחסוך <span id="brakeFullSaveAmount">0 ₪</span> ליעד</span>
+                        </button>
+
+                        <div class="flex items-center gap-2.5">
+                            <button type="button" onclick="cancelBrakeScreen()" class="py-3 px-5 rounded-full bg-purple-950/85 hover:bg-purple-900 text-white text-xs font-black border border-purple-400/65 transition shrink-0">
+                                בדיקה חדשה
+                            </button>
+                            <button id="btnProceedAnyway" type="button" onclick="confirmProceedPurchase()" disabled class="flex-1 py-3 px-4 rounded-full bg-purple-950/65 border border-purple-400/45 text-amber-300/85 font-black text-xs cursor-not-allowed flex items-center justify-center gap-1.5">
+                                <span>🛒</span>
+                                <span>המשך לקנייה (<span id="proceedLockSec">10</span> שנ')</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- מסך 2: קנייה מיד 2 -->
+                <section id="view-secondhand" class="hidden flex flex-col gap-4">
+                    <div class="secondhand-neon-frame rounded-3xl p-5 sm:p-7 flex flex-col gap-4">
+                        <div class="text-center flex flex-col items-center gap-1.5">
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-300/60 flex items-center justify-center text-2xl">♻️</div>
+                            <h3 class="text-2xl font-black text-white">קנייה <span class="text-emerald-300">מיד 2</span></h3>
+                            <p class="text-xs text-emerald-100/80 max-w-sm">בדוק הערכת חיסכון ביד 2 מול מחיר מוצר חדש.</p>
+                        </div>
+
+                        <form onsubmit="handleSecondHandSearchSubmit(event)" class="flex flex-col gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-emerald-200 mb-1">שם המוצר</label>
+                                <input id="secondHandProductInput" type="text" required placeholder="למשל: אופני הרים polygon cascade 2" class="secondhand-neon-input w-full px-3.5 py-2.5 text-sm text-white placeholder-slate-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-emerald-200 mb-1">מחיר כחדש (₪)</label>
+                                <input id="secondHandNewPriceInput" type="number" min="10" max="200000" required placeholder="1690" class="secondhand-neon-input w-full px-3.5 py-2.5 text-sm text-white placeholder-slate-500">
+                            </div>
+                            <button type="submit" class="secondhand-mint-cta w-full py-3 px-6 text-sm flex items-center justify-center gap-2 mt-1">
+                                <span>♻️</span>
+                                <span>בדוק חיסכון ביד 2</span>
+                            </button>
+                        </form>
+
+                        <div id="secondHandResultsCard" class="hidden flex flex-col gap-2.5 pt-2 border-t border-emerald-400/25">
+                            <div class="flex items-center justify-between gap-2">
+                                <div id="secondHandResultTitle" class="text-xs font-black text-white">♻️ מוצר</div>
+                                <button id="btnSaveSecondHandDiff" type="button" onclick="saveSecondHandSavingsToGoal()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">
+                                    🎯 העבר חיסכון ליעד
+                                </button>
+                            </div>
+                            <div id="secondHandDealsList" class="flex flex-col gap-2"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- מסך 3: סל קניות -->
+                <section id="view-cart" class="hidden flex flex-col gap-4">
+                    <div id="cartCategoryQuestionCard" class="smart-cart-card rounded-3xl p-5 sm:p-7 flex flex-col gap-4 text-center">
+                        <div class="w-12 h-12 mx-auto rounded-2xl bg-cyan-500/20 border border-cyan-300/60 flex items-center justify-center text-2xl">🛒</div>
+                        <h3 class="text-2xl font-black text-white">איזה סל קניות תרצה לבדוק?</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                            <button type="button" onclick="chooseCartCategoryAndOpenBuilder('ספורט')" class="py-3 px-4 rounded-2xl bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-400/50 text-white font-black text-sm">⚽ ספורט</button>
+                            <button type="button" onclick="chooseCartCategoryAndOpenBuilder('רכבים')" class="py-3 px-4 rounded-2xl bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-400/50 text-white font-black text-sm">🚗 רכבים</button>
+                            <button type="button" onclick="chooseCartCategoryAndOpenBuilder('אלקטרוניקה')" class="py-3 px-4 rounded-2xl bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-400/50 text-white font-black text-sm">🎧 אלקטרוניקה</button>
+                        </div>
+                    </div>
+
+                    <div id="cartBuilderCard" class="hidden smart-cart-card rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="backToCartCategoryQuestion()" class="px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-cyan-400/35 text-xs font-bold">
+                                    ↩ קטגוריות
+                                </button>
+                                <span id="cartActiveCategoryBadge" class="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-300/50 text-cyan-200 font-black text-xs">⚽ ספורט</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" data-cart-cat="ספורט" onclick="selectCartCategory('ספורט')" class="cart-cat-pill cart-cat-pill-active">ספורט</button>
+                                <button type="button" data-cart-cat="רכבים" onclick="selectCartCategory('רכבים')" class="cart-cat-pill">רכבים</button>
+                                <button type="button" data-cart-cat="אלקטרוניקה" onclick="selectCartCategory('אלקטרוניקה')" class="cart-cat-pill">אלקטרוניקה</button>
+                            </div>
+                        </div>
+
+                        <form onsubmit="handleAddCartItem(event)" class="flex items-center gap-2">
+                            <input id="cartItemNameInput" type="text" required placeholder="כתוב שם מוצר..." class="check-field-input flex-1 min-w-0 px-3.5 py-2.5 rounded-xl text-sm text-white placeholder-slate-400">
+                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs shrink-0">+ הוסף</button>
+                        </form>
+
+                        <div id="cartItemsList" class="flex flex-col gap-2"></div>
+
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="checkCartBundleDeals()" class="neon-emerald-waive-btn flex-1 py-3 px-4 rounded-2xl text-white font-black text-sm">
+                                📊 בדוק חנויות לסל
+                            </button>
+                            <button type="button" onclick="clearCurrentCartItems()" class="py-3 px-4 rounded-2xl bg-slate-900 hover:bg-rose-950/70 border border-rose-400/40 text-rose-200 font-bold text-xs">
+                                🗑️ נקה סל
+                            </button>
+                        </div>
+
+                        <div id="cartBundleResultsCard" class="hidden flex flex-col gap-2 pt-2 border-t border-cyan-400/25">
+                            <div id="cartBundleResultsList" class="flex flex-col gap-2"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- מסך 4: יעדים -->
+                <section id="view-goals" class="hidden flex flex-col gap-4">
+                    <div class="goals-neon-card rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span id="primaryGoalEmoji" class="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-300/55 flex items-center justify-center text-2xl shrink-0">🎯</span>
+                                <div class="min-w-0">
+                                    <div id="primaryGoalName" class="text-lg font-black text-white truncate">היעד שלי</div>
+                                    <div class="text-xs text-rose-100/85">
+                                        נחסך: <strong id="primaryGoalSaved" class="text-emerald-300">0 ₪</strong> • יעד: <strong id="primaryGoalTarget" class="text-rose-200">1,000 ₪</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            <span id="primaryGoalPercent" class="px-3 py-1 rounded-full bg-rose-500/25 border border-rose-300/65 text-rose-100 font-black text-sm shrink-0">0%</span>
+                        </div>
+
+                        <div class="w-full h-3 rounded-full bg-rose-950/85 border border-rose-400/35 overflow-hidden">
+                            <div id="primaryGoalBar" class="h-full bg-gradient-to-l from-rose-400 via-red-500 to-amber-400 transition-all duration-300" style="width: 0%;"></div>
+                        </div>
+
+                        <form onsubmit="handleSaveFreeGoalSubmit(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-rose-400/25">
+                            <div>
+                                <label class="block text-xs font-bold text-rose-200 mb-1">שם היעד</label>
+                                <input id="freeGoalNameInput" type="text" class="goals-neon-field w-full px-3 py-2 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-rose-200 mb-1">אימוג׳י יעד</label>
+                                <input id="freeGoalEmojiInput" type="text" maxlength="4" class="goals-neon-field w-full px-3 py-2 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-rose-200 mb-1">סכום שנחסך (₪)</label>
+                                <input id="freeGoalSavedInput" type="number" min="0" class="goals-neon-field w-full px-3 py-2 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-rose-200 mb-1">סכום יעד (₪)</label>
+                                <input id="freeGoalTargetInput" type="number" min="10" class="goals-neon-field w-full px-3 py-2 text-sm text-white">
+                            </div>
+                            <button type="submit" class="sm:col-span-2 py-3 px-5 rounded-2xl bg-gradient-to-l from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 text-white font-black text-sm border border-rose-200/50 shadow-[0_0_24px_rgba(244,63,94,0.4)] transition">
+                                💾 שמור שינויי יעד
+                            </button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- מסך 5: היסטוריה -->
+                <section id="view-history" class="hidden flex flex-col gap-4">
+                    <div class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col gap-3">
+                        <h3 class="text-xl font-black text-white">📜 היסטוריית בלימות וחיסכון</h3>
+                        <div id="historyItemsContainer" class="flex flex-col gap-2"></div>
+                    </div>
+                </section>
+
+                <!-- מסך 6: קהילות -->
+                <section id="view-jobs" class="hidden flex flex-col gap-4 w-full">
+                    <div id="communityChooserCard" class="w-full max-w-[330px] mx-auto flex flex-col items-center gap-3.5 py-2">
+                        <h3 class="brand-title-line text-3xl text-white mb-2">קהילות</h3>
+                        <button type="button" onclick="openSelectedCommunityGroup('sports')" class="stack-menu-btn w-full py-3 px-6 text-white font-bold text-sm">⚽ מכירות ספורט</button>
+                        <button type="button" onclick="openSelectedCommunityGroup('home')" class="stack-menu-btn w-full py-3 px-6 text-white font-bold text-sm">🏠 מכירות דברים לבית</button>
+                        <button type="button" onclick="openSelectedCommunityGroup('electronics')" class="stack-menu-btn w-full py-3 px-6 text-white font-bold text-sm">🔌 מכירות אלקטרוניקה</button>
+                        <button type="button" onclick="openSelectedCommunityGroup('chat')" class="stack-menu-btn w-full py-3 px-6 text-white font-bold text-sm">💬 שלום</button>
+                        <button type="button" onclick="openSelectedCommunityGroup('buybreak')" class="stack-menu-btn w-full py-3 px-6 text-white font-bold text-sm">🛡️ BUY BREAK</button>
+                        <button type="button" onclick="openSelectedCommunityGroup('jobs')" class="stack-menu-btn w-full py-3 px-6 text-white font-bold text-sm">💼 מציאת עבודות</button>
+                    </div>
+
+                    <div id="communityActiveGroupContainer" class="hidden flex flex-col gap-4 fb-group-surface rounded-3xl p-4 sm:p-5">
+                        <div class="fb-group-card rounded-2xl p-2.5 flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="showCommunityChooser()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs">
+                                    ↩ כל הקבוצות
+                                </button>
+                                <button type="button" onclick="goHome()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs">
+                                    ✕ יציאה
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-1 flex-wrap">
+                                <button type="button" onclick="switchCommunityGroup('sports')" class="py-1.5 px-2.5 rounded-xl bg-slate-100 text-[#050505] font-black text-xs">⚽ ספורט</button>
+                                <button type="button" onclick="switchCommunityGroup('home')" class="py-1.5 px-2.5 rounded-xl bg-slate-100 text-[#050505] font-black text-xs">🏠 לבית</button>
+                                <button type="button" onclick="switchCommunityGroup('electronics')" class="py-1.5 px-2.5 rounded-xl bg-slate-100 text-[#050505] font-black text-xs">🔌 אלקטרוניקה</button>
+                                <button type="button" onclick="switchCommunityGroup('chat')" class="py-1.5 px-2.5 rounded-xl bg-slate-100 text-[#050505] font-black text-xs">💬 שלום</button>
+                                <button type="button" onclick="switchCommunityGroup('buybreak')" class="py-1.5 px-2.5 rounded-xl bg-slate-100 text-[#050505] font-black text-xs">🛡️ BUY BREAK</button>
+                                <button type="button" onclick="switchCommunityGroup('jobs')" class="py-1.5 px-2.5 rounded-xl bg-[#1877f2] text-white font-black text-xs">💼 עבודות</button>
+                            </div>
+                        </div>
+
+                        <div id="communityGroupSportsWrap" class="hidden flex flex-col gap-3">
+                            <div class="fb-group-card rounded-3xl p-4 flex flex-col gap-2.5">
+                                <h3 class="text-base font-black text-[#050505]">⚽ מכירות ספורט</h3>
+                                <form onsubmit="handleCreateSportSalePost(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <input id="sportItemTitle" type="text" required placeholder="שם ציוד ספורט" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="sportSellerName" type="text" required placeholder="שם המוכר" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="sportItemPrice" type="number" min="10" required placeholder="מחיר (₪)" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="sportItemNotes" type="text" placeholder="פרטים נוספים" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <div id="sportPostPhotosPreview" class="sm:col-span-2 flex items-center gap-2 flex-wrap"></div>
+                                    <div class="sm:col-span-2 flex items-center gap-2">
+                                        <button type="button" onclick="triggerCommunityPhotoPicker('sports')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#050505] border border-slate-300 font-bold text-xs">🖼️ הוסף תמונה מהגלריה</button>
+                                        <button type="submit" class="flex-1 py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">פרסם מודעה</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div id="sportsSalesFeedList" class="flex flex-col gap-3"></div>
+                        </div>
+
+                        <div id="communityGroupHomeWrap" class="hidden flex flex-col gap-3">
+                            <div class="fb-group-card rounded-3xl p-4 flex flex-col gap-2.5">
+                                <h3 class="text-base font-black text-[#050505]">🏠 מכירות דברים לבית</h3>
+                                <form onsubmit="handleCreateHomeSalePost(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <input id="homeItemTitle" type="text" required placeholder="שם פריט לבית" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="homeSellerName" type="text" required placeholder="שם המוכר" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="homeItemPrice" type="number" min="10" required placeholder="מחיר (₪)" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="homeItemNotes" type="text" placeholder="פרטים נוספים" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <div id="homePostPhotosPreview" class="sm:col-span-2 flex items-center gap-2 flex-wrap"></div>
+                                    <div class="sm:col-span-2 flex items-center gap-2">
+                                        <button type="button" onclick="triggerCommunityPhotoPicker('home')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#050505] border border-slate-300 font-bold text-xs">🖼️ הוסף תמונה מהגלריה</button>
+                                        <button type="submit" class="flex-1 py-2 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs">פרסם מודעה</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div id="homeSalesFeedList" class="flex flex-col gap-3"></div>
+                        </div>
+
+                        <div id="communityGroupElectronicsWrap" class="hidden flex flex-col gap-3">
+                            <div class="fb-group-card rounded-3xl p-4 flex flex-col gap-2.5">
+                                <h3 class="text-base font-black text-[#050505]">🔌 מכירות אלקטרוניקה</h3>
+                                <form onsubmit="handleCreateElectronicsSalePost(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <input id="electronicsItemTitle" type="text" required placeholder="שם מוצר אלקטרוניקה" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="electronicsSellerName" type="text" required placeholder="שם המוכר" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="electronicsItemPrice" type="number" min="10" required placeholder="מחיר (₪)" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="electronicsItemNotes" type="text" placeholder="פרטים נוספים" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <div id="electronicsPostPhotosPreview" class="sm:col-span-2 flex items-center gap-2 flex-wrap"></div>
+                                    <div class="sm:col-span-2 flex items-center gap-2">
+                                        <button type="button" onclick="triggerCommunityPhotoPicker('electronics')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#050505] border border-slate-300 font-bold text-xs">🖼️ הוסף תמונה מהגלריה</button>
+                                        <button type="submit" class="flex-1 py-2 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">פרסם מודעה</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div id="electronicsSalesFeedList" class="flex flex-col gap-3"></div>
+                        </div>
+
+                        <div id="communityGroupChatWrap" class="hidden flex flex-col gap-3">
+                            <div class="fb-group-card rounded-3xl p-4 flex flex-col gap-2.5">
+                                <h3 class="text-base font-black text-[#050505]">💬 שלום</h3>
+                                <form onsubmit="handleCreateChatPost(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <input id="chatAuthorName" type="text" required placeholder="השם שלך" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="chatMessageInput" type="text" required placeholder="כתוב הודעה לקבוצה..." class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <div id="chatPostPhotosPreview" class="sm:col-span-2 flex items-center gap-2 flex-wrap"></div>
+                                    <div class="sm:col-span-2 flex items-center gap-2">
+                                        <button type="button" onclick="triggerCommunityPhotoPicker('chat')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#050505] border border-slate-300 font-bold text-xs">🖼️ הוסף תמונה מהגלריה</button>
+                                        <button type="submit" class="flex-1 py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs">שלח הודעה</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div id="chatFeedList" class="flex flex-col gap-3"></div>
+                        </div>
+
+                        <div id="communityGroupBuyBreakWrap" class="hidden flex flex-col gap-3">
+                            <div class="fb-group-card rounded-3xl p-4 flex flex-col gap-2.5">
+                                <h3 class="text-base font-black text-[#050505]">🛡️ BUY BREAK</h3>
+                                <form onsubmit="handleCreateBuyBreakPost(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <input id="bbAuthorName" type="text" required placeholder="השם שלך" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="bbSavedAmount" type="number" min="10" placeholder="חיסכון (₪)" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="bbMessageInput" type="text" required placeholder="שתף בלימה או אתגר..." class="fb-group-input sm:col-span-2 px-3 py-2 rounded-xl text-xs">
+                                    <div id="buybreakPostPhotosPreview" class="sm:col-span-2 flex items-center gap-2 flex-wrap"></div>
+                                    <div class="sm:col-span-2 flex items-center gap-2">
+                                        <button type="button" onclick="triggerCommunityPhotoPicker('buybreak')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#050505] border border-slate-300 font-bold text-xs">🖼️ הוסף תמונה מהגלריה</button>
+                                        <button type="submit" class="flex-1 py-2 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs">פרסם ב-BUY BREAK</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div id="buyBreakFeedList" class="flex flex-col gap-3"></div>
+                        </div>
+
+                        <div id="communityGroupJobsWrap" class="flex flex-col gap-3">
+                            <div class="fb-group-card rounded-3xl p-4 flex flex-col gap-2.5">
+                                <h3 class="text-base font-black text-[#050505]">💼 מציאת עבודות</h3>
+                                <form onsubmit="handleCreateJobPost(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <input id="jobBusinessName" type="text" required placeholder="שם העסק" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="jobRoleTitle" type="text" required placeholder="תפקיד / משמרת" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="jobHourlyRate" type="number" min="20" placeholder="שכר לשעה (₪)" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <input id="jobNotesInput" type="text" placeholder="פרטים נוספים" class="fb-group-input px-3 py-2 rounded-xl text-xs">
+                                    <div id="jobPostPhotosPreview" class="sm:col-span-2 flex items-center gap-2 flex-wrap"></div>
+                                    <div class="sm:col-span-2 flex items-center gap-2">
+                                        <button type="button" onclick="triggerCommunityPhotoPicker('jobs')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#050505] border border-slate-300 font-bold text-xs">🖼️ הוסף תמונה מהגלריה</button>
+                                        <button type="submit" class="flex-1 py-2 px-4 rounded-xl bg-[#1877f2] hover:bg-[#166fe5] text-white font-bold text-xs">פרסם מודעה</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div id="jobsFeedList" class="flex flex-col gap-3"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- מסך 7: הגדרות -->
+                <section id="view-settings" class="hidden flex flex-col gap-4">
+                    <div class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-xl font-black text-white">⚙️ הגדרות ורקע</h3>
+                            <span id="settingsActiveBgLabel" class="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-300/50 text-cyan-200 font-bold text-xs">🌊 רקע גלי מקורי</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button type="button" onclick="switchToFreshBackdrop()" class="py-3 px-4 rounded-2xl bg-cyan-950/85 hover:bg-cyan-900 border border-cyan-400/55 text-white font-black text-xs">
+                                ✨ החלף ערכת צבעים
+                            </button>
+                            <button type="button" onclick="openGalleryBgPicker()" class="py-3 px-4 rounded-2xl bg-purple-950/85 hover:bg-purple-900 border border-purple-400/55 text-white font-black text-xs">
+                                🖼️ בחר רקע מהגלריה
+                            </button>
+                        </div>
+                        <button id="btnRestoreDefaultBg" type="button" onclick="restoreDefaultBackdrop()" class="hidden py-2.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs">
+                            🌊 החזר רקע מקורי
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'buybrake_consumer_v1';
+        const GALLERY_BG_KEY = 'buybrake_gallery_bg_v1';
+
+        const defaultData = {
+            activeGoalId: 'goal_1',
+            goals: [
+                {
+                    id: 'goal_1',
+                    name: 'חופשה או קנייה גדולה',
+                    emoji: '🎯',
+                    saved: 0,
+                    target: 1000
+                }
+            ],
+            history: []
+        };
+
+        const BACKDROP_PRESETS = [
+            {
+                name: '🌊 רקע גלי מקורי',
+                isDefault: true,
+                gradient: 'radial-gradient(ellipse 75% 58% at 8% 6%, rgba(34, 211, 238, 0.48), transparent 62%), radial-gradient(ellipse 72% 56% at 92% 94%, rgba(6, 182, 212, 0.45), transparent 64%), linear-gradient(155deg, #021320 0%, #052236 46%, #020912 100%)'
+            },
+            {
+                name: '🌌 ערפילית סייבר סגולה',
+                isDefault: false,
+                gradient: 'radial-gradient(ellipse 78% 60% at 14% 12%, rgba(168, 85, 247, 0.42), transparent 64%), radial-gradient(ellipse 72% 58% at 88% 88%, rgba(56, 189, 248, 0.34), transparent 65%), linear-gradient(155deg, #09061a 0%, #160c2e 48%, #050814 100%)'
+            },
+            {
+                name: '💚 זוהר אזמרגד',
+                isDefault: false,
+                gradient: 'radial-gradient(ellipse 76% 58% at 10% 10%, rgba(52, 211, 153, 0.36), transparent 62%), linear-gradient(155deg, #031716 0%, #062826 48%, #020c0e 100%)'
+            }
+        ];
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[ch]));
+        }
+
+        function createSportShowcaseImage(title, price) {
+            const safeTitle = escapeHtml(title || 'ציוד ספורט');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#064e3b"/><stop offset="55%" stop-color="#0f172a"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><rect width="800" height="460" fill="url(#g)"/><rect x="44" y="38" width="210" height="42" rx="21" fill="#10b981"/><text x="149" y="66" text-anchor="middle" fill="#ffffff" font-family="Heebo, Arial, sans-serif" font-size="20" font-weight="800">מכירות ספורט</text><text x="400" y="210" text-anchor="middle" fill="#ffffff" font-family="Heebo, Arial, sans-serif" font-size="34" font-weight="900">${safeTitle}</text><rect x="285" y="245" width="230" height="56" rx="28" fill="#059669" stroke="#a7f3d0" stroke-width="3"/><text x="400" y="282" text-anchor="middle" fill="#ffffff" font-family="Heebo, Arial, sans-serif" font-size="28" font-weight="900">${Number(price || 0).toLocaleString()} ₪</text></svg>`;
+            return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+        }
+
+        let appData = loadData();
+        let currentCheck = null;
+        let customFoundStores = [];
+        let lastSecondHandCheck = null;
+        let countdownTimer = null;
+        let secondsRemaining = 10;
+        let toastTimeout = null;
+        let partyTimeout = null;
+        let lastCelebratedGoalSig = '';
+        let freshBgIndex = 0;
+        let activePhotoTargetGroup = 'sports';
+        let activeCartCategory = 'ספורט';
+        let activeCommunityTab = 'jobs';
+
+        const pendingCommunityPhotos = {
+            jobs: [],
+            sports: [],
+            home: [],
+            electronics: [],
+            chat: [],
+            buybreak: []
+        };
+
+        const cartByCategory = {
+            'ספורט': [],
+            'רכבים': [],
+            'אלקטרוניקה': []
+        };
+
+        const communityPosts = {
+            sports: [
+                {
+                    id: 'sp_1',
+                    title: 'זוג משקולות מתכווננות 2–24 ק״ג',
+                    seller: 'עומר • ראשון לציון',
+                    price: 320,
+                    notes: 'כולל מעמד מקורי, מצב מצוין',
+                    images: [createSportShowcaseImage('זוג משקולות מתכווננות 2–24 ק״ג', 320)]
+                }
+            ],
+            home: [
+                {
+                    id: 'hm_1',
+                    title: 'מנורת שולחן מעוצבת LED',
+                    seller: 'לירון • תל אביב',
+                    price: 110,
+                    notes: 'תאורה חמה ונקייה, עובדת מצוין',
+                    images: []
+                }
+            ],
+            electronics: [
+                {
+                    id: 'el_1',
+                    title: 'אוזניות קשת אלחוטיות',
+                    seller: 'אביב • תל אביב',
+                    price: 260,
+                    notes: 'כולל קייס קשיח וכבל טעינה',
+                    images: []
+                }
+            ],
+            chat: [
+                {
+                    id: 'ch_1',
+                    author: 'מאיה',
+                    message: 'שלום לכולם! איזה כיף לראות את הקהילה היום.',
+                    images: []
+                }
+            ],
+            buybreak: [
+                {
+                    id: 'bb_1',
+                    author: 'איתי',
+                    savedAmount: 380,
+                    message: 'בלמתי קנייה אימפולסיבית והעברתי 380 ₪ ליעד!',
+                    images: []
+                }
+            ],
+            jobs: [
+                {
+                    id: 'jb_1',
+                    business: 'קפה ברנץ׳ מרכז',
+                    role: 'מלצר/ית למשמרת ערב',
+                    hourlyRate: 48,
+                    notes: 'היום 17:30–23:00',
+                    images: []
+                }
+            ]
+        };
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.goals) && parsed.goals.length > 0) {
+                        return {
+                            activeGoalId: parsed.activeGoalId || parsed.goals[0].id,
+                            goals: parsed.goals,
+                            history: Array.isArray(parsed.history) ? parsed.history : []
+                        };
+                    }
+                }
+            } catch (err) {}
+            return JSON.parse(JSON.stringify(defaultData));
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (err) {}
+            refreshAllUI();
+        }
+
+        function showCelebrationToast(emoji, text) {
+            const toast = document.getElementById('celebrationToast');
+            const emojiEl = document.getElementById('toastEmoji');
+            const textEl = document.getElementById('toastText');
+            if (!toast) return;
+            if (emojiEl) emojiEl.textContent = emoji || '🎉';
+            if (textEl) textEl.textContent = text || '';
+            toast.classList.remove('opacity-0', '-translate-y-3');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-3');
+            }, 2600);
+        }
+
+        // מפעיל תותחי קונפטי, סרטים צבעוניים וקישוטים כשסכום היעד מלא
+        function triggerGoalPartyCannon(goalName, savedAmount, targetAmount) {
+            const overlay = document.getElementById('goalPartyOverlay');
+            const leftCannon = document.getElementById('goalPartyCannonLeft');
+            const rightCannon = document.getElementById('goalPartyCannonRight');
+            if (!overlay) return;
+
+            const colors = ['#fb7185', '#fbbf24', '#34d399', '#38bdf8', '#e879f9', '#fb923c', '#a3e635'];
+            const decorations = ['🎈', '🎉', '🎊', '⭐', '🥳', '✨', '🎁', '🪩'];
+            const fragments = [];
+
+            // ירי משני תותחים בתחתית המסך (שמאל וימין)
+            const cannons = [
+                { startX: '10%', startY: '84%', dirX: 1 },
+                { startX: '90%', startY: '84%', dirX: -1 }
+            ];
+
+            cannons.forEach((cannon, cIdx) => {
+                for (let i = 0; i < 34; i++) {
+                    const spreadX = cannon.dirX * (80 + Math.random() * 440);
+                    const liftY = -(240 + Math.random() * 460);
+                    const dur = (1.8 + Math.random() * 1.2).toFixed(2) + 's';
+                    const delay = (cIdx * 0.08 + Math.random() * 0.28).toFixed(2) + 's';
+                    const spin = (cannon.dirX * (320 + Math.random() * 540)).toFixed(0) + 'deg';
+                    const color = colors[(i + cIdx * 3) % colors.length];
+
+                    if (i % 6 === 0) {
+                        const len = Math.round(44 + Math.random() * 42);
+                        const tilt = (cannon.dirX * (22 + Math.random() * 26)).toFixed(0) + 'deg';
+                        fragments.push(
+                            `<span class="goal-party-streamer" style="--start-x:${cannon.startX};--start-y:${cannon.startY};--len:${len}px;--tilt:${tilt};--tx:${spreadX.toFixed(0)}px;--ty:${liftY.toFixed(0)}px;--spin:${spin};--dur:${dur};--delay:${delay};--color:${color};"></span>`
+                        );
+                    } else if (i % 5 === 0) {
+                        const deco = decorations[(i + cIdx) % decorations.length];
+                        fragments.push(
+                            `<span class="goal-party-piece" style="background:transparent;box-shadow:none;font-size:${Math.round(18 + Math.random() * 10)}px;line-height:1;--start-x:${cannon.startX};--start-y:${cannon.startY};--tx:${spreadX.toFixed(0)}px;--ty:${liftY.toFixed(0)}px;--spin:${spin};--dur:${dur};--delay:${delay};">${deco}</span>`
+                        );
+                    } else {
+                        const w = Math.round(8 + Math.random() * 8);
+                        const h = Math.round(14 + Math.random() * 12);
+                        const radius = i % 2 === 0 ? '9999px' : '3px';
+                        fragments.push(
+                            `<span class="goal-party-piece" style="--start-x:${cannon.startX};--start-y:${cannon.startY};--w:${w}px;--h:${h}px;--radius:${radius};--tx:${spreadX.toFixed(0)}px;--ty:${liftY.toFixed(0)}px;--spin:${spin};--dur:${dur};--delay:${delay};--color:${color};"></span>`
+                        );
+                    }
+                }
+            });
+
+            overlay.innerHTML = fragments.join('');
+            overlay.classList.add('active');
+            if (leftCannon) leftCannon.classList.add('active');
+            if (rightCannon) rightCannon.classList.add('active');
+
+            showCelebrationToast(
+                '🎉',
+                `מסיבה! הגעת ליעד "${goalName || 'היעד שלי'}" (${Number(savedAmount || 0).toLocaleString()} / ${Number(targetAmount || 0).toLocaleString()} ₪)!`
+            );
+
+            clearTimeout(partyTimeout);
+            partyTimeout = setTimeout(() => {
+                overlay.classList.remove('active');
+                overlay.innerHTML = '';
+                if (leftCannon) leftCannon.classList.remove('active');
+                if (rightCannon) rightCannon.classList.remove('active');
+            }, 3400);
+        }
+
+        const PAGE_TITLES = {
+            check: 'בדיקת קישור',
+            secondhand: '♻️ קנייה מיד 2',
+            cart: '🛒 סל קניות',
+            goals: '🎯 יעדים',
+            history: '📜 היסטוריה',
+            jobs: '👥 קהילות',
+            settings: '⚙️ הגדרות'
+        };
+
+        function openPage(pageKey) {
+            const homeScreen = document.getElementById('homeScreen');
+            const panelsContainer = document.getElementById('panelsContainer');
+            const topBar = document.getElementById('topSubpageBar');
+            const badge = document.getElementById('currentPageTitleBadge');
+            const checkAmbient = document.getElementById('purchaseCheckAmbient');
+            const secondHandBackdrop = document.getElementById('secondHandScreenBackdrop');
+            const secondHandShapes = document.getElementById('secondHandScreenShapes');
+            const secondHandParticles = document.getElementById('secondHandScreenParticles');
+            const goalsBackdrop = document.getElementById('goalsScreenBackdrop');
+            const goalsShapes = document.getElementById('goalsScreenShapes');
+            const goalsParticles = document.getElementById('goalsScreenParticles');
+            const historyBackdrop = document.getElementById('historyScreenBackdrop');
+            const historyShapes = document.getElementById('historyScreenShapes');
+            const historyParticles = document.getElementById('historyScreenParticles');
+            const checkShapes = document.getElementById('purchaseCheckShapes');
+            const checkBubbles = document.getElementById('purchaseCheckBubbles');
+            const defaultTrackGlow = document.getElementById('defaultTrackGlow');
+            const homeCircles = document.getElementById('homeSlowCircles');
+            const mainShell = document.getElementById('mainShell');
+
+            if (homeScreen) homeScreen.classList.add('hidden');
+            if (homeCircles) homeCircles.classList.add('hidden');
+            if (defaultTrackGlow) defaultTrackGlow.classList.toggle('hidden', pageKey === 'check' || pageKey === 'secondhand' || pageKey === 'goals' || pageKey === 'history');
+            if (panelsContainer) {
+                panelsContainer.classList.remove('hidden');
+                panelsContainer.classList.toggle('max-w-[820px]', pageKey === 'check');
+                panelsContainer.classList.toggle('max-w-[660px]', pageKey !== 'check');
+            }
+            if (mainShell) {
+                mainShell.classList.toggle('max-w-[900px]', pageKey === 'check');
+                mainShell.classList.toggle('max-w-[540px]', pageKey !== 'check');
+                mainShell.classList.toggle('justify-start', pageKey === 'check');
+                mainShell.classList.toggle('justify-center', pageKey !== 'check');
+                mainShell.classList.toggle('pt-5', pageKey === 'check');
+                mainShell.classList.toggle('py-8', pageKey !== 'check');
+            }
+            if (topBar) topBar.classList.toggle('hidden', pageKey === 'jobs');
+            if (badge) {
+                if (pageKey === 'check') {
+                    badge.innerHTML = `<span class="w-5 h-5 rounded-full bg-sky-400 text-slate-950 font-black text-xs inline-flex items-center justify-center">i</span><span>בדיקת קישור</span>`;
+                } else {
+                    badge.textContent = PAGE_TITLES[pageKey] || '';
+                }
+            }
+            if (checkAmbient) checkAmbient.classList.toggle('hidden', pageKey !== 'check');
+            if (secondHandBackdrop) secondHandBackdrop.classList.toggle('hidden', pageKey !== 'secondhand');
+            if (secondHandShapes) secondHandShapes.classList.toggle('hidden', pageKey !== 'secondhand');
+            if (secondHandParticles) secondHandParticles.classList.toggle('hidden', pageKey !== 'secondhand');
+            document.body.classList.toggle('secondhand-active-theme', pageKey === 'secondhand');
+            if (goalsBackdrop) goalsBackdrop.classList.toggle('hidden', pageKey !== 'goals');
+            if (goalsShapes) goalsShapes.classList.toggle('hidden', pageKey !== 'goals');
+            if (goalsParticles) goalsParticles.classList.toggle('hidden', pageKey !== 'goals');
+            document.body.classList.toggle('goals-active-theme', pageKey === 'goals');
+            if (historyBackdrop) historyBackdrop.classList.toggle('hidden', pageKey !== 'history');
+            if (historyShapes) historyShapes.classList.toggle('hidden', pageKey !== 'history');
+            if (historyParticles) historyParticles.classList.toggle('hidden', pageKey !== 'history');
+            document.body.classList.toggle('history-active-theme', pageKey === 'history');
+            if (checkShapes) checkShapes.classList.toggle('hidden', pageKey !== 'check');
+            if (checkBubbles) checkBubbles.classList.toggle('hidden', pageKey !== 'check');
+
+            Object.keys(PAGE_TITLES).forEach(key => {
+                const sec = document.getElementById(`view-${key}`);
+                if (sec) sec.classList.toggle('hidden', key !== pageKey);
+            });
+
+            if (pageKey === 'jobs') {
+                showCommunityChooser();
+            } else if (pageKey === 'cart') {
+                renderCartItemsList();
+            } else if (pageKey === 'goals' || pageKey === 'history') {
+                refreshAllUI();
+            }
+        }
+
+        function goHome() {
+            clearInterval(countdownTimer);
+            const homeScreen = document.getElementById('homeScreen');
+            const panelsContainer = document.getElementById('panelsContainer');
+            const checkAmbient = document.getElementById('purchaseCheckAmbient');
+            const secondHandBackdrop = document.getElementById('secondHandScreenBackdrop');
+            const secondHandShapes = document.getElementById('secondHandScreenShapes');
+            const secondHandParticles = document.getElementById('secondHandScreenParticles');
+            const goalsBackdrop = document.getElementById('goalsScreenBackdrop');
+            const goalsShapes = document.getElementById('goalsScreenShapes');
+            const goalsParticles = document.getElementById('goalsScreenParticles');
+            const historyBackdrop = document.getElementById('historyScreenBackdrop');
+            const historyShapes = document.getElementById('historyScreenShapes');
+            const historyParticles = document.getElementById('historyScreenParticles');
+            const checkShapes = document.getElementById('purchaseCheckShapes');
+            const checkBubbles = document.getElementById('purchaseCheckBubbles');
+            const defaultTrackGlow = document.getElementById('defaultTrackGlow');
+            const homeCircles = document.getElementById('homeSlowCircles');
+            const mainShell = document.getElementById('mainShell');
+            if (checkAmbient) checkAmbient.classList.add('hidden');
+            if (secondHandBackdrop) secondHandBackdrop.classList.add('hidden');
+            if (secondHandShapes) secondHandShapes.classList.add('hidden');
+            if (secondHandParticles) secondHandParticles.classList.add('hidden');
+            document.body.classList.remove('secondhand-active-theme');
+            if (goalsBackdrop) goalsBackdrop.classList.add('hidden');
+            if (goalsShapes) goalsShapes.classList.add('hidden');
+            if (goalsParticles) goalsParticles.classList.add('hidden');
+            if (historyBackdrop) historyBackdrop.classList.add('hidden');
+            if (historyShapes) historyShapes.classList.add('hidden');
+            if (historyParticles) historyParticles.classList.add('hidden');
+            document.body.classList.remove('history-active-theme');
+            if (checkShapes) checkShapes.classList.add('hidden');
+            if (checkBubbles) checkBubbles.classList.add('hidden');
+            document.body.classList.remove('goals-active-theme');
+            if (defaultTrackGlow) defaultTrackGlow.classList.remove('hidden');
+            if (panelsContainer) panelsContainer.classList.add('hidden');
+            if (mainShell) {
+                mainShell.classList.remove('max-w-[900px]', 'justify-start', 'pt-5');
+                mainShell.classList.add('max-w-[540px]', 'justify-center', 'py-8');
+            }
+            if (homeCircles) homeCircles.classList.remove('hidden');
+            if (homeScreen) {
+                homeScreen.classList.remove('hidden');
+            }
+        }
+
+        function toggleManualFields() {
+            const manualEl = document.getElementById('manualFallbackFields');
+            if (manualEl) manualEl.classList.toggle('hidden');
+        }
+
+        function clearCheckInputs() {
+            const urlIn = document.getElementById('inputProductUrl');
+            const nameIn = document.getElementById('inputProductName');
+            const priceIn = document.getElementById('inputProductPrice');
+            if (urlIn) urlIn.value = '';
+            if (nameIn) nameIn.value = '';
+            if (priceIn) priceIn.value = '';
+        }
+
+        function parseProductInfoFromRaw(rawVal) {
+            const trimmed = String(rawVal || '').trim();
+            if (!trimmed) return { name: '', price: null };
+
+            let decoded = trimmed;
+            try {
+                decoded = decodeURIComponent(trimmed);
+            } catch (err) {}
+
+            let titleCandidate = '';
+            let extractedPrice = null;
+
+            if (/^https?:\/\//i.test(decoded)) {
+                try {
+                    const u = new URL(decoded);
+                    const qPrice = u.searchParams.get('price') || u.searchParams.get('amount');
+                    if (qPrice && /^\d+(?:\.\d+)?$/.test(qPrice.trim())) {
+                        const num = Math.round(Number(qPrice.trim()));
+                        if (num >= 5 && num <= 10000000) {
+                            extractedPrice = num;
+                        }
+                    }
+                    const qName = u.searchParams.get('q') || u.searchParams.get('query') || u.searchParams.get('title') || u.searchParams.get('name');
+                    if (qName && qName.trim().length > 1) {
+                        titleCandidate = qName.trim();
+                    } else {
+                        const segments = u.pathname.split('/').filter(Boolean);
+                        // ניקוי מזהי מוצר/דגם בתחילת או בסוף מקטע הנתיב (למשל 12345-שם-מוצר או שם-מוצר-p12345)
+                        const meaningfulSegments = segments.filter(s =>
+                            !/^(p|product|item|products|shop|buy|store|il|he|en|search|cat|category|mob|dp|gp|itm|collection|collections)$/i.test(s) &&
+                            !/^\d+$/.test(s)
+                        );
+                        const bestSegment = meaningfulSegments.pop() || '';
+                        titleCandidate = bestSegment
+                            .replace(/[-_]+/g, ' ')
+                            .replace(/\.(html|php|aspx|htm)$/i, '')
+                            .replace(/\b(sku|asin|model|id)\s*[:=#-]?\s*[a-z0-9-]+\b/gi, ' ')
+                            .trim();
+                    }
+                    // אם לא זוהה שם מתוך הנתיב, נשלב את שם האתר כרמז בסיסי
+                    if (!titleCandidate) {
+                        const hostClean = u.hostname.replace(/^www\./i, '').split('.')[0] || '';
+                        if (hostClean && !/^(shop|store|buy|il)$/i.test(hostClean)) {
+                            titleCandidate = hostClean.replace(/[-_]+/g, ' ').trim();
+                        }
+                    }
+                } catch (err) {}
+            } else {
+                titleCandidate = decoded;
+            }
+
+            // מזהה מחיר גם עם סימני מטבע או מילות מחיר/שקל, ומסנן מספרים סידוריים/דגמים חשודים
+            const currencyMatch = decoded.match(/(?:₪|nis|ils|שח|ש״ח|שקל|שקלים|מחיר)\s*[:\-]?\s*(\d{1,7}(?:[,\s]\d{3})*(?:\.\d+)?)|(\d{1,7}(?:[,\s]\d{3})*(?:\.\d+)?)\s*(?:₪|nis|ils|שח|ש״ח|שקל|שקלים)/i);
+            const rawPriceStr = currencyMatch ? (currencyMatch[1] || currencyMatch[2] || '') : '';
+            if (rawPriceStr) {
+                const candidateNum = Math.round(Number(rawPriceStr.replace(/[,\s]/g, '')));
+                if (candidateNum >= 5 && candidateNum <= 10000000) {
+                    extractedPrice = candidateNum;
+                }
+            }
+
+            const cleanedName = titleCandidate
+                .replace(/\b(utm_[a-z0-9_]+|gclid|gad_source|gad_campaignid|gbraid|wbraid|newgalil|ref|fbclid|srsltid)\b/gi, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            return {
+                name: cleanedName,
+                price: extractedPrice
+            };
+        }
+
+        const LIVE_API_BASE = (() => {
+            if (window.BUYBRAKE_API_URL) return String(window.BUYBRAKE_API_URL).replace(/\/$/, '');
+            if (/^https?:$/i.test(window.location.protocol)) return window.location.origin;
+            return 'http://localhost:3000';
+        })();
+
+        async function fetchLiveStoreOffers(query, maxPrice, url = '') {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 5000);
+            try {
+                const res = await fetch(`${LIVE_API_BASE}/api/compare`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query, maxPrice, url }),
+                    signal: controller.signal
+                });
+                clearTimeout(timer);
+                if (!res.ok) return null;
+                const data = await res.json();
+                if (!data || !Array.isArray(data.offers)) return null;
+                return data;
+            } catch (err) {
+                clearTimeout(timer);
+                return null;
+            }
+        }
+
+        function buildSafeSearchUrl(query, fallbackLabel = '') {
+            const q = String(query || fallbackLabel || '').trim();
+            return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+        }
+
+        function buildDirectStoreProductUrl(storeName, productName, directUrl = '') {
+            if (directUrl && /^https?:\/\//i.test(directUrl)) return directUrl;
+            const store = String(storeName || '').toLowerCase();
+            const q = encodeURIComponent(String(productName || '').trim());
+            if (!q) return '';
+            if (store.includes('ksp')) return `https://ksp.co.il/web/cat/search/${q}`;
+            if (store.includes('זאפ') || store.includes('zap')) return `https://www.zap.co.il/search.aspx?keyword=${q}`;
+            if (store.includes('אייבורי') || store.includes('ivory')) return `https://www.ivory.co.il/catalog.php?act=cat&q=${q}`;
+            if (store.includes('באג') || store.includes('bug')) return `https://www.bug.co.il/search?q=${q}`;
+            if (store.includes('מגה ספורט') || store.includes('megasport')) return `https://www.megasport.co.il/catalogsearch/result/?q=${q}`;
+            if (store.includes('רוזן') || store.includes('rosen')) return `https://www.rosen-meents.co.il/search?q=${q}`;
+            if (store.includes('איקאה') || store.includes('ikea')) return `https://www.ikea.com/il/he/search/?q=${q}`;
+            return `https://www.zap.co.il/search.aspx?keyword=${q}`;
+        }
+
+        function getRelevantStoresForProduct(productName, productUrl = '', price = 0) {
+            // ללא שרת מחובר לא ממציאים מחירים משוערים ולא זורקים רשימת חנויות אקראית
+            return [];
+        }
+
+        function renderStoreLogoHtml(storeName) {
+            const name = String(storeName || 'חנות').trim();
+            const lower = name.toLowerCase();
+            let bgClass = 'bg-purple-900/90 border border-purple-300/60 text-purple-100';
+            let shortLabel = name.slice(0, 10);
+            if (lower.includes('ksp')) {
+                bgClass = 'bg-red-600 text-white border border-red-300/70';
+                shortLabel = 'KSP';
+            } else if (lower.includes('זאפ') || lower.includes('zap')) {
+                bgClass = 'bg-amber-400 text-slate-950 border border-amber-200';
+                shortLabel = 'ZAP';
+            } else if (lower.includes('אייבורי') || lower.includes('ivory')) {
+                bgClass = 'bg-sky-500 text-slate-950 border border-sky-200';
+                shortLabel = 'IVORY';
+            } else if (lower.includes('באג') || lower.includes('bug')) {
+                bgClass = 'bg-rose-600 text-white border border-rose-300/70';
+                shortLabel = 'BUG';
+            } else if (lower.includes('מגה')) {
+                bgClass = 'bg-emerald-500 text-slate-950 border border-emerald-200';
+                shortLabel = 'MEGA';
+            } else if (lower.includes('רוזן')) {
+                bgClass = 'bg-orange-500 text-slate-950 border border-orange-200';
+                shortLabel = 'R&M';
+            } else if (lower.includes('איקאה') || lower.includes('ikea')) {
+                bgClass = 'bg-blue-600 text-yellow-300 border border-yellow-300/70';
+                shortLabel = 'IKEA';
+            }
+            return `<span class="store-logo-badge text-xs ${bgClass}" title="${escapeHtml(name)}">${escapeHtml(shortLabel)}</span>`;
+        }
+
+        function handleAutoUrlInput() {
+            const rawUrl = (document.getElementById('inputProductUrl')?.value || '').trim();
+            if (!rawUrl) return;
+            const parsed = parseProductInfoFromRaw(rawUrl);
+            const nameIn = document.getElementById('inputProductName');
+            const priceIn = document.getElementById('inputProductPrice');
+            if (nameIn && parsed.name && !nameIn.value.trim()) {
+                nameIn.value = parsed.name;
+            }
+            if (priceIn && parsed.price && !priceIn.value.trim()) {
+                priceIn.value = String(parsed.price);
+            }
+        }
+
+        function handleDirectPasteEvent() {
+            setTimeout(handleAutoUrlInput, 30);
+        }
+
+        function saveBestDealDiffToGoal() {
+            if (!currentCheck) return;
+            const diff = Math.max(0, Number(currentCheck.foundDiff || currentCheck.estimatedDiff || 0));
+            if (diff <= 0) {
+                showCelebrationToast('ℹ️', 'אין פער חיסכון להעברה כרגע');
+                return;
+            }
+            const goal = appData.goals[0];
+            if (goal) {
+                goal.saved = Number(goal.saved || 0) + diff;
+            }
+            appData.history.unshift({
+                id: 'hist_' + Date.now(),
+                title: currentCheck.name,
+                originalPrice: Number(currentCheck.price || 0),
+                savedAmount: diff,
+                actionLabel: 'חיסכון פער מחיר והעברה ליעד',
+                timestamp: 'עכשיו'
+            });
+            saveData();
+            showCelebrationToast('🎯', `פער של ${diff.toLocaleString()} ₪ הועבר ליעד!`);
+            cancelBrakeScreen();
+        }
+
+        function saveSecondHandSavingsToGoal() {
+            if (!lastSecondHandCheck) return;
+            const sav = Math.max(0, Number(lastSecondHandCheck.estSavings || 0));
+            if (sav <= 0) return;
+            const goal = appData.goals[0];
+            if (goal) {
+                goal.saved = Number(goal.saved || 0) + sav;
+            }
+            appData.history.unshift({
+                id: 'hist_' + Date.now(),
+                title: `${lastSecondHandCheck.title} (יד 2)`,
+                originalPrice: Number(lastSecondHandCheck.newPrice || 0),
+                savedAmount: sav,
+                actionLabel: 'חיסכון בקנייה מיד 2',
+                timestamp: 'עכשיו'
+            });
+            saveData();
+            showCelebrationToast('♻️', `נחסכו ${sav.toLocaleString()} ₪ מיד 2 והועברו ליעד!`);
+        }
+
+        function chooseCartCategoryAndOpenBuilder(category) {
+            selectCartCategory(category);
+            document.getElementById('cartCategoryQuestionCard')?.classList.add('hidden');
+            document.getElementById('cartBuilderCard')?.classList.remove('hidden');
+        }
+
+        function backToCartCategoryQuestion() {
+            document.getElementById('cartBuilderCard')?.classList.add('hidden');
+            document.getElementById('cartCategoryQuestionCard')?.classList.remove('hidden');
+        }
+
+        function selectCartCategory(category) {
+            activeCartCategory = category || 'ספורט';
+            const badge = document.getElementById('cartActiveCategoryBadge');
+            const icons = { 'ספורט': '⚽', 'רכבים': '🚗', 'אלקטרוניקה': '🎧' };
+            if (badge) badge.textContent = `${icons[activeCartCategory] || '🛒'} ${activeCartCategory}`;
+            document.querySelectorAll('[data-cart-cat]').forEach(btn => {
+                btn.classList.toggle('cart-cat-pill-active', btn.getAttribute('data-cart-cat') === activeCartCategory);
+            });
+            document.getElementById('cartBundleResultsCard')?.classList.add('hidden');
+            renderCartItemsList();
+        }
+
+        function handleAddCartItem(event) {
+            event.preventDefault();
+            const input = document.getElementById('cartItemNameInput');
+            const name = (input?.value || '').trim();
+            if (!name) return;
+            if (!Array.isArray(cartByCategory[activeCartCategory])) {
+                cartByCategory[activeCartCategory] = [];
+            }
+            cartByCategory[activeCartCategory].push({ id: 'ci_' + Date.now(), name });
+            if (input) input.value = '';
+            renderCartItemsList();
+        }
+
+        function removeCartItem(itemId) {
+            const list = cartByCategory[activeCartCategory] || [];
+            cartByCategory[activeCartCategory] = list.filter(i => i.id !== itemId);
+            renderCartItemsList();
+        }
+
+        function clearCurrentCartItems() {
+            cartByCategory[activeCartCategory] = [];
+            document.getElementById('cartBundleResultsCard')?.classList.add('hidden');
+            renderCartItemsList();
+        }
+
+        function renderCartItemsList() {
+            const listEl = document.getElementById('cartItemsList');
+            if (!listEl) return;
+            const items = cartByCategory[activeCartCategory] || [];
+            if (items.length === 0) {
+                listEl.innerHTML = `<div class="text-xs text-cyan-200/70 text-center py-3">הסל בקטגוריית ${escapeHtml(activeCartCategory)} ריק כרגע. הוסף מוצרים למעלה.</div>`;
+                return;
+            }
+            listEl.innerHTML = items.map((item, idx) => `
+                <div class="p-2.5 rounded-xl bg-slate-900/85 border border-cyan-400/25 flex items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-white truncate">${idx + 1}. ${escapeHtml(item.name)}</span>
+                    <button type="button" onclick="removeCartItem('${escapeHtml(item.id)}')" class="px-2 py-1 rounded-lg bg-rose-950/80 text-rose-200 font-bold">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function handleSaveFreeGoalSubmit(event) {
+            event.preventDefault();
+            const goal = appData.goals[0];
+            if (!goal) return;
+            const nameVal = (document.getElementById('freeGoalNameInput')?.value || '').trim();
+            const emojiVal = (document.getElementById('freeGoalEmojiInput')?.value || '').trim();
+            const savedVal = Math.max(0, Number(document.getElementById('freeGoalSavedInput')?.value || 0));
+            const targetVal = Math.max(10, Number(document.getElementById('freeGoalTargetInput')?.value || 1000));
+            if (nameVal) goal.name = nameVal;
+            if (emojiVal) goal.emoji = emojiVal;
+            goal.saved = savedVal;
+            goal.target = targetVal;
+            saveData();
+            showCelebrationToast('💾', 'היעד נשמר בהצלחה!');
+        }
+
+        function showCommunityChooser() {
+            document.getElementById('communityChooserCard')?.classList.remove('hidden');
+            document.getElementById('communityActiveGroupContainer')?.classList.add('hidden');
+        }
+
+        function openSelectedCommunityGroup(groupKey) {
+            document.getElementById('communityChooserCard')?.classList.add('hidden');
+            document.getElementById('communityActiveGroupContainer')?.classList.remove('hidden');
+            switchCommunityGroup(groupKey);
+        }
+
+        function switchCommunityGroup(groupKey) {
+            activeCommunityTab = groupKey || 'jobs';
+            const map = {
+                sports: 'communityGroupSportsWrap',
+                home: 'communityGroupHomeWrap',
+                electronics: 'communityGroupElectronicsWrap',
+                chat: 'communityGroupChatWrap',
+                buybreak: 'communityGroupBuyBreakWrap',
+                jobs: 'communityGroupJobsWrap'
+            };
+            Object.entries(map).forEach(([k, id]) => {
+                document.getElementById(id)?.classList.toggle('hidden', k !== activeCommunityTab);
+            });
+            renderAllCommunityFeeds();
+        }
+
+        function triggerCommunityPhotoPicker(groupKey) {
+            activePhotoTargetGroup = groupKey;
+            document.getElementById('communityGalleryPhotosInput')?.click();
+        }
+
+        function handleCommunityGalleryPhotosSelected(event) {
+            const files = Array.from(event.target?.files || []);
+            if (files.length === 0) return;
+            files.slice(0, 4).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    if (typeof reader.result === 'string') {
+                        pendingCommunityPhotos[activePhotoTargetGroup].push(reader.result);
+                        renderPendingCommunityPhotos(activePhotoTargetGroup);
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
+        }
+
+        function renderPendingCommunityPhotos(groupKey) {
+            const previewIds = {
+                sports: 'sportPostPhotosPreview',
+                home: 'homePostPhotosPreview',
+                electronics: 'electronicsPostPhotosPreview',
+                chat: 'chatPostPhotosPreview',
+                buybreak: 'buybreakPostPhotosPreview',
+                jobs: 'jobPostPhotosPreview'
+            };
+            const el = document.getElementById(previewIds[groupKey]);
+            if (!el) return;
+            const imgs = pendingCommunityPhotos[groupKey] || [];
+            el.innerHTML = imgs.map((src, i) => `
+                <div class="relative w-14 h-14 rounded-xl overflow-hidden border border-slate-300">
+                    <img src="${src}" alt="תצוגה מקדימה" class="w-full h-full object-cover">
+                    <button type="button" onclick="pendingCommunityPhotos['${groupKey}'].splice(${i},1);renderPendingCommunityPhotos('${groupKey}')" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/75 text-white text-[10px] leading-none">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function renderPostGalleryHtml(images) {
+            if (!Array.isArray(images) || images.length === 0) return '';
+            const cls = images.length === 1 ? 'gallery-collage-1' : images.length === 2 ? 'gallery-collage-2' : images.length === 3 ? 'gallery-collage-3' : 'gallery-collage-4plus';
+            return `<div class="gallery-collage-grid ${cls} mt-2">${images.map(src => `<img src="${src}" alt="תמונת מודעה" class="w-full max-h-56 object-cover">`).join('')}</div>`;
+        }
+
+        function handleCreateSportSalePost(event) {
+            event.preventDefault();
+            const title = document.getElementById('sportItemTitle')?.value.trim();
+            const seller = document.getElementById('sportSellerName')?.value.trim();
+            const price = Number(document.getElementById('sportItemPrice')?.value || 0);
+            const notes = document.getElementById('sportItemNotes')?.value.trim();
+            if (!title || !seller) return;
+            communityPosts.sports.unshift({ id: 'sp_' + Date.now(), title, seller, price, notes, images: [...pendingCommunityPhotos.sports] });
+            pendingCommunityPhotos.sports = [];
+            event.target.reset();
+            renderPendingCommunityPhotos('sports');
+            renderAllCommunityFeeds();
+        }
+
+        function handleCreateHomeSalePost(event) {
+            event.preventDefault();
+            const title = document.getElementById('homeItemTitle')?.value.trim();
+            const seller = document.getElementById('homeSellerName')?.value.trim();
+            const price = Number(document.getElementById('homeItemPrice')?.value || 0);
+            const notes = document.getElementById('homeItemNotes')?.value.trim();
+            if (!title || !seller) return;
+            communityPosts.home.unshift({ id: 'hm_' + Date.now(), title, seller, price, notes, images: [...pendingCommunityPhotos.home] });
+            pendingCommunityPhotos.home = [];
+            event.target.reset();
+            renderPendingCommunityPhotos('home');
+            renderAllCommunityFeeds();
+        }
+
+        function handleCreateElectronicsSalePost(event) {
+            event.preventDefault();
+            const title = document.getElementById('electronicsItemTitle')?.value.trim();
+            const seller = document.getElementById('electronicsSellerName')?.value.trim();
+            const price = Number(document.getElementById('electronicsItemPrice')?.value || 0);
+            const notes = document.getElementById('electronicsItemNotes')?.value.trim();
+            if (!title || !seller) return;
+            communityPosts.electronics.unshift({ id: 'el_' + Date.now(), title, seller, price, notes, images: [...pendingCommunityPhotos.electronics] });
+            pendingCommunityPhotos.electronics = [];
+            event.target.reset();
+            renderPendingCommunityPhotos('electronics');
+            renderAllCommunityFeeds();
+        }
+
+        function handleCreateChatPost(event) {
+            event.preventDefault();
+            const author = document.getElementById('chatAuthorName')?.value.trim();
+            const message = document.getElementById('chatMessageInput')?.value.trim();
+            if (!author || !message) return;
+            communityPosts.chat.unshift({ id: 'ch_' + Date.now(), author, message, images: [...pendingCommunityPhotos.chat] });
+            pendingCommunityPhotos.chat = [];
+            event.target.reset();
+            renderPendingCommunityPhotos('chat');
+            renderAllCommunityFeeds();
+        }
+
+        function handleCreateBuyBreakPost(event) {
+            event.preventDefault();
+            const author = document.getElementById('bbAuthorName')?.value.trim();
+            const savedAmount = Number(document.getElementById('bbSavedAmount')?.value || 0);
+            const message = document.getElementById('bbMessageInput')?.value.trim();
+            if (!author || !message) return;
+            communityPosts.buybreak.unshift({ id: 'bb_' + Date.now(), author, savedAmount, message, images: [...pendingCommunityPhotos.buybreak] });
+            pendingCommunityPhotos.buybreak = [];
+            event.target.reset();
+            renderPendingCommunityPhotos('buybreak');
+            renderAllCommunityFeeds();
+        }
+
+        function handleCreateJobPost(event) {
+            event.preventDefault();
+            const business = document.getElementById('jobBusinessName')?.value.trim();
+            const role = document.getElementById('jobRoleTitle')?.value.trim();
+            const hourlyRate = Number(document.getElementById('jobHourlyRate')?.value || 0);
+            const notes = document.getElementById('jobNotesInput')?.value.trim();
+            if (!business || !role) return;
+            communityPosts.jobs.unshift({ id: 'jb_' + Date.now(), business, role, hourlyRate, notes, images: [...pendingCommunityPhotos.jobs] });
+            pendingCommunityPhotos.jobs = [];
+            event.target.reset();
+            renderPendingCommunityPhotos('jobs');
+            renderAllCommunityFeeds();
+        }
+
+        function renderAllCommunityFeeds() {
+            const renderSaleCard = item => `
+                <div class="fb-group-card rounded-2xl p-3.5 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-black text-sm text-[#050505]">${escapeHtml(item.title)}</span>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-black">${Number(item.price || 0).toLocaleString()} ₪</span>
+                    </div>
+                    <div class="text-slate-600 font-semibold mt-0.5">${escapeHtml(item.seller)}</div>
+                    ${item.notes ? `<div class="text-slate-700 mt-1">${escapeHtml(item.notes)}</div>` : ''}
+                    ${renderPostGalleryHtml(item.images)}
+                </div>
+            `;
+
+            const sportsEl = document.getElementById('sportsSalesFeedList');
+            if (sportsEl) sportsEl.innerHTML = communityPosts.sports.map(renderSaleCard).join('');
+
+            const homeEl = document.getElementById('homeSalesFeedList');
+            if (homeEl) homeEl.innerHTML = communityPosts.home.map(renderSaleCard).join('');
+
+            const elecEl = document.getElementById('electronicsSalesFeedList');
+            if (elecEl) elecEl.innerHTML = communityPosts.electronics.map(renderSaleCard).join('');
+
+            const chatEl = document.getElementById('chatFeedList');
+            if (chatEl) {
+                chatEl.innerHTML = communityPosts.chat.map(item => `
+                    <div class="fb-group-card rounded-2xl p-3.5 text-xs">
+                        <div class="font-black text-sm text-[#050505]">${escapeHtml(item.author)}</div>
+                        <div class="text-slate-800 mt-1">${escapeHtml(item.message)}</div>
+                        ${renderPostGalleryHtml(item.images)}
+                    </div>
+                `).join('');
+            }
+
+            const bbEl = document.getElementById('buyBreakFeedList');
+            if (bbEl) {
+                bbEl.innerHTML = communityPosts.buybreak.map(item => `
+                    <div class="fb-group-card rounded-2xl p-3.5 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-black text-sm text-[#050505]">${escapeHtml(item.author)}</span>
+                            ${item.savedAmount > 0 ? `<span class="px-2.5 py-1 rounded-full bg-cyan-100 text-cyan-900 font-black">חיסכון ${Number(item.savedAmount).toLocaleString()} ₪</span>` : ''}
+                        </div>
+                        <div class="text-slate-800 mt-1">${escapeHtml(item.message)}</div>
+                        ${renderPostGalleryHtml(item.images)}
+                    </div>
+                `).join('');
+            }
+
+            const jobsEl = document.getElementById('jobsFeedList');
+            if (jobsEl) {
+                jobsEl.innerHTML = communityPosts.jobs.map(item => `
+                    <div class="fb-group-card rounded-2xl p-3.5 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-black text-sm text-[#050505]">${escapeHtml(item.role)} • ${escapeHtml(item.business)}</span>
+                            ${item.hourlyRate > 0 ? `<span class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-900 font-black">${Number(item.hourlyRate)} ₪/שעה</span>` : ''}
+                        </div>
+                        ${item.notes ? `<div class="text-slate-700 mt-1">${escapeHtml(item.notes)}</div>` : ''}
+                        ${renderPostGalleryHtml(item.images)}
+                    </div>
+                `).join('');
+            }
+        }
+
+        function applyPresetBackdrop(preset) {
+            const activePreset = preset || BACKDROP_PRESETS[0];
+            const defaultBackdrop = document.getElementById('defaultBackdrop');
+            const customBackdrop = document.getElementById('customGalleryBackdrop');
+            const customScrim = document.getElementById('customGalleryScrim');
+            const restoreBtn = document.getElementById('btnRestoreDefaultBg');
+            const label = document.getElementById('settingsActiveBgLabel');
+
+            if (defaultBackdrop && activePreset.gradient) {
+                defaultBackdrop.style.background = activePreset.gradient;
+            }
+            if (customBackdrop) {
+                customBackdrop.classList.add('hidden');
+                customBackdrop.style.backgroundImage = '';
+            }
+            if (customScrim) customScrim.classList.add('hidden');
+            if (restoreBtn) restoreBtn.classList.toggle('hidden', Boolean(activePreset.isDefault));
+            if (label) label.textContent = activePreset.name || '🌊 רקע גלי מקורי';
+        }
+
+        function switchToFreshBackdrop() {
+            try { localStorage.removeItem(GALLERY_BG_KEY); } catch (err) {}
+            freshBgIndex = (freshBgIndex + 1) % BACKDROP_PRESETS.length;
+            const nextPreset = BACKDROP_PRESETS[freshBgIndex];
+            applyPresetBackdrop(nextPreset);
+            showCelebrationToast('✨', `הוחלף ל: ${nextPreset.name}`);
+        }
+
+        async function handlePasteUrlClick() {
+            const urlInput = document.getElementById('inputProductUrl');
+            if (!urlInput) return;
+
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+                    const clipText = await navigator.clipboard.readText();
+                    if (clipText && clipText.trim()) {
+                        urlInput.value = clipText.trim();
+                        handleAutoUrlInput();
+                        showCelebrationToast('📋', 'הקישור הודבק!');
+                        return;
+                    }
+                }
+            } catch (err) {}
+
+            try {
+                const prevVal = urlInput.value;
+                const ok = document.execCommand('paste');
+                if (ok && urlInput.value.trim() && urlInput.value !== prevVal) {
+                    handleAutoUrlInput();
+                    showCelebrationToast('📋', 'הקישור הודבק!');
+                    return;
+                }
+            } catch (err) {}
+
+            urlInput.placeholder = 'הדבק כאן עכשיו (לחיצה ארוכה או הדבקה)...';
+            urlInput.focus();
+        }
+
+        function startTenSecondCountdown() {
+            clearInterval(countdownTimer);
+            secondsRemaining = 10;
+            const totalLen = 169.6;
+            const ring = document.getElementById('timerRing');
+            const btn = document.getElementById('btnProceedAnyway');
+
+            const updateTimerUI = () => {
+                const cdNum = document.getElementById('brakeCountdownNum');
+                if (cdNum) cdNum.textContent = String(Math.max(0, secondsRemaining));
+                if (ring) {
+                    const offset = totalLen * (1 - secondsRemaining / 10);
+                    ring.style.strokeDashoffset = String(Math.max(0, Math.min(totalLen, offset)));
+                }
+                if (btn) {
+                    if (secondsRemaining <= 0) {
+                        btn.disabled = false;
+                        btn.className = 'flex-1 py-3 px-4 rounded-full bg-purple-950/90 hover:bg-purple-900 border border-purple-300/80 text-amber-200 font-black text-xs cursor-pointer flex items-center justify-center gap-1.5 transition';
+                        btn.innerHTML = '<span>🛒</span><span>המשך לקנייה — הטיימר הסתיים!</span>';
+                    } else {
+                        btn.disabled = true;
+                        btn.className = 'flex-1 py-3 px-4 rounded-full bg-purple-950/65 border border-purple-400/45 text-amber-300/85 font-black text-xs cursor-not-allowed flex items-center justify-center gap-1.5';
+                        btn.innerHTML = `<span>🛒</span><span>המשך לקנייה (<span id="proceedLockSec">${secondsRemaining}</span> שנ')</span>`;
+                    }
+                }
+            };
+
+            updateTimerUI();
+            countdownTimer = setInterval(() => {
+                secondsRemaining -= 1;
+                updateTimerUI();
+                if (secondsRemaining <= 0) clearInterval(countdownTimer);
+            }, 1000);
+        }
+
+        function cancelBrakeScreen() {
+            clearInterval(countdownTimer);
+            currentCheck = null;
+            customFoundStores = [];
+            document.getElementById('checkBrakeCard')?.classList.add('hidden');
+            document.getElementById('checkInputCard')?.classList.remove('hidden');
+            document.getElementById('checkBottomHintBar')?.classList.remove('hidden');
+        }
+
+        function confirmFullSave() {
+            if (!currentCheck) return;
+            const amount = Math.max(0, Number(currentCheck.price || 0));
+            const goal = appData.goals[0];
+            if (goal) {
+                goal.saved = Number(goal.saved || 0) + amount;
+            }
+            appData.history.unshift({
+                id: 'hist_' + Date.now(),
+                title: currentCheck.name,
+                originalPrice: amount,
+                savedAmount: amount,
+                actionLabel: 'ויתור על רכישה והעברה ליעד',
+                timestamp: 'עכשיו'
+            });
+            saveData();
+            showCelebrationToast('🛡️', `נחסכו ${amount.toLocaleString()} ₪ והועברו ליעד!`);
+            cancelBrakeScreen();
+        }
+
+        function confirmProceedPurchase() {
+            if (!currentCheck || secondsRemaining > 0) return;
+            appData.history.unshift({
+                id: 'hist_' + Date.now(),
+                title: currentCheck.name,
+                originalPrice: Number(currentCheck.price || 0),
+                savedAmount: 0,
+                actionLabel: 'המשך לרכישה לאחר המתנה',
+                timestamp: 'עכשיו'
+            });
+            saveData();
+            if (currentCheck.url) {
+                window.open(currentCheck.url, '_blank', 'noopener,noreferrer');
+            }
+            showCelebrationToast('🛒', 'המשך לקנייה נרשם בהיסטוריה.');
+            cancelBrakeScreen();
+        }
+
+        async function handleCustomCheckSubmit(event) {
+            event.preventDefault();
+            const rawUrl = (document.getElementById('inputProductUrl')?.value || '').trim();
+            let name = (document.getElementById('inputProductName')?.value || '').trim();
+            const rawPriceInput = (document.getElementById('inputProductPrice')?.value || '').trim();
+            let price = rawPriceInput ? Math.round(Number(rawPriceInput)) : 0;
+
+            if (rawUrl) {
+                const parsed = parseProductInfoFromRaw(rawUrl);
+                if (!name && parsed.name) {
+                    name = parsed.name;
+                    const nameIn = document.getElementById('inputProductName');
+                    if (nameIn) nameIn.value = name;
+                }
+                if ((!price || price < 5) && parsed.price) {
+                    price = parsed.price;
+                    const priceIn = document.getElementById('inputProductPrice');
+                    if (priceIn) priceIn.value = String(price);
+                }
+            }
+
+            if (!name && /^https?:\/\//i.test(rawUrl)) {
+                try {
+                    name = new URL(rawUrl).hostname.replace(/^www\./i, '');
+                } catch (err) {}
+            }
+
+            if (!name) {
+                showCelebrationToast('⚠️', 'הזן שם מוצר או קישור לבדיקה');
+                return;
+            }
+
+            if (!price || price < 5 || price > 10000000) {
+                const manualEl = document.getElementById('manualFallbackFields');
+                const priceIn = document.getElementById('inputProductPrice');
+                if (manualEl) manualEl.classList.remove('hidden');
+                if (priceIn) priceIn.focus();
+                showCelebrationToast('💰', 'הזן את המחיר המדויק של המוצר (בין 5 ל-10,000,000 ₪)');
+                return;
+            }
+
+            const estimatedLowPrice = 0;
+            const estimatedDiff = 0;
+
+            currentCheck = {
+                name,
+                price,
+                estimatedLowPrice,
+                estimatedDiff,
+                url: /^https?:\/\//i.test(rawUrl) ? rawUrl : '',
+                isLiveVerified: false
+            };
+            customFoundStores = [];
+
+            const goal = appData.goals[0] || { target: 1000 };
+            const impactPct = Math.min(100, Math.max(1, Math.round((price / Math.max(1, Number(goal.target || 1000))) * 100)));
+
+            document.getElementById('brakeProductTitle').textContent = name;
+            document.getElementById('brakeOriginalPrice').textContent = `${price.toLocaleString()} ₪`;
+            document.getElementById('brakeBestSavings').textContent = '0 ₪';
+            document.getElementById('brakeGoalImpact').textContent = `${impactPct}%`;
+            document.getElementById('brakeFullSaveAmount').textContent = `${price.toLocaleString()} ₪`;
+            const verdictEl = document.getElementById('checkSmartVerdictText');
+            const diffBtn = document.getElementById('btnSaveDealDiff');
+            const diffAmountEl = document.getElementById('brakeDiffAmount');
+            if (verdictEl) {
+                verdictEl.textContent = `מחפש מחירים אמיתיים בחנויות עבור "${name}"...`;
+            }
+            if (diffAmountEl) {
+                diffAmountEl.textContent = '0 ₪';
+            }
+            if (diffBtn) {
+                currentCheck.foundDiff = 0;
+                diffBtn.classList.add('hidden');
+            }
+
+            const visBox = document.getElementById('brakeProductVisualBox');
+            if (visBox) {
+                visBox.innerHTML = `<span class="text-3xl">🛡️</span>`;
+            }
+
+            renderCheckStoreOffers();
+            document.getElementById('checkInputCard')?.classList.add('hidden');
+            document.getElementById('checkBottomHintBar')?.classList.add('hidden');
+            document.getElementById('checkBrakeCard')?.classList.remove('hidden');
+            startTenSecondCountdown();
+
+            const liveData = await fetchLiveStoreOffers(name, price, currentCheck.url);
+            if (!currentCheck || currentCheck.name !== name) return;
+
+            if (liveData && Array.isArray(liveData.offers)) {
+                currentCheck.isLiveVerified = true;
+                customFoundStores = liveData.offers.map(o => ({
+                    storeName: o.storeName || 'חנות',
+                    stockBadge: o.stockBadge || 'מחיר אמיתי מהחנות',
+                    estPrice: Number(o.price || 0),
+                    estSavings: Math.max(0, price - Number(o.price || 0)),
+                    productUrl: o.productUrl || '',
+                    searchUrl: o.productUrl || buildSafeSearchUrl(`${name} ${o.storeName || ''}`, name),
+                    isLive: true
+                }));
+
+                const cheapest = customFoundStores.reduce((best, item) => (!best || item.estPrice < best.estPrice ? item : best), null);
+                if (cheapest && cheapest.estPrice > 0 && cheapest.estPrice < price) {
+                    const realDiff = price - cheapest.estPrice;
+                    currentCheck.foundDiff = realDiff;
+                    document.getElementById('brakeBestSavings').textContent = `${realDiff.toLocaleString()} ₪`;
+                    if (diffAmountEl) diffAmountEl.textContent = `${realDiff.toLocaleString()} ₪`;
+                    if (verdictEl) {
+                        verdictEl.textContent = `✅ נמצא מחיר אמיתי זול יותר ב-${cheapest.storeName}: ${cheapest.estPrice.toLocaleString()} ₪ (חיסכון של ${realDiff.toLocaleString()} ₪)!`;
+                    }
+                    if (diffBtn) diffBtn.classList.remove('hidden');
+                } else {
+                    currentCheck.foundDiff = 0;
+                    document.getElementById('brakeBestSavings').textContent = '0 ₪';
+                    if (diffBtn) diffBtn.classList.add('hidden');
+                    if (verdictEl) {
+                        verdictEl.textContent = `✅ נבדק בזמן אמת: המחיר שלך (${price.toLocaleString()} ₪) הוא כבר הזול ביותר שנמצא!`;
+                    }
+                }
+                renderCheckStoreOffers();
+            } else if (verdictEl) {
+                verdictEl.textContent = `המחיר שלך: ${price.toLocaleString()} ₪ • אין חיבור לשרת מחירים חי כרגע, לכן לא מוצגים מחירים משוערים.`;
+                renderCheckStoreOffers();
+            }
+        }
+        function renderCheckStoreOffers() {
+            const listEl = document.getElementById('brakeAlternativesList');
+            if (!listEl || !currentCheck) return;
+
+            if (!currentCheck.isLiveVerified) {
+                const zapDirect = buildDirectStoreProductUrl('זאפ השוואת מחירים', currentCheck.name, '');
+                const googleSearch = buildSafeSearchUrl(`${currentCheck.name} מחיר`, currentCheck.name);
+                listEl.innerHTML = `
+                    <div class="neon-store-row rounded-2xl px-4 py-3.5 flex flex-col gap-2.5 text-right">
+                        <div class="text-xs sm:text-sm font-black text-purple-100">
+                            ℹ️ כרגע האפליקציה רצה בדפדפן ללא שרת מחירים חי, ולכן אנחנו לא ממציאים מחירים או חנויות.
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <a href="${escapeHtml(zapDirect)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition">
+                                בדוק מחירים אמיתיים בזאפ ›
+                            </a>
+                            <a href="${escapeHtml(googleSearch)}" target="_blank" rel="noopener noreferrer" class="neon-store-link-btn px-3.5 py-2 rounded-xl text-xs font-black transition hover:brightness-110">
+                                חפש "${escapeHtml(currentCheck.name)}" בגוגל ›
+                            </a>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const offers = customFoundStores;
+
+            if (!Array.isArray(offers) || offers.length === 0) {
+                listEl.innerHTML = `
+                    <div class="neon-store-row rounded-2xl px-4 py-4 text-center">
+                        <div class="text-sm sm:text-base font-black text-emerald-200">
+                            ✅ נבדק בזמן אמת: לא נמצאו חנויות שמוכרות מוצר זה בזול יותר מהמחיר שלך (${Number(currentCheck.price || 0).toLocaleString()} ₪)
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = offers.map((offer, idx) => `
+                <div class="neon-store-row rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="px-2.5 py-1 rounded-lg bg-purple-900/80 border border-purple-400/50 text-purple-100 font-black text-sm shrink-0">#${idx + 1}</span>
+                        ${renderStoreLogoHtml(offer.storeName)}
+                        <div class="min-w-0 text-right">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-sm sm:text-base font-black text-white">
+                                    ${offer.isLive ? 'מחיר אמיתי:' : 'מחיר משוער:'} ${Number(offer.estPrice || 0).toLocaleString()} ₪
+                                </span>
+                                ${offer.stockBadge ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-[10px] font-extrabold">${escapeHtml(offer.stockBadge)}</span>` : ''}
+                            </div>
+                            <div class="text-xs sm:text-sm font-extrabold text-emerald-300">
+                                ${offer.isLive ? 'חיסכון אמיתי:' : 'חיסכון משוער:'} ${Number(offer.estSavings || 0).toLocaleString()} ₪
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        ${offer.productUrl ? `<a href="${escapeHtml(offer.productUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-black transition">לעמוד המוצר ›</a>` : ''}
+                        <a href="${escapeHtml(offer.searchUrl)}" target="_blank" rel="noopener noreferrer" class="neon-store-link-btn px-3 py-2 rounded-xl text-xs font-black transition hover:brightness-110">
+                            ${offer.productUrl ? 'חיפוש' : 'בדוק בגוגל ›'}
+                        </a>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function handleSecondHandSearchSubmit(event) {
+            event.preventDefault();
+            const title = (document.getElementById('secondHandProductInput')?.value || '').trim();
+            const estSecondHand = 0;
+            const estSavings = 0;
+            lastSecondHandCheck = { title, newPrice, estSecondHand, estSavings };
+
+            const card = document.getElementById('secondHandResultsCard');
+            const titleEl = document.getElementById('secondHandResultTitle');
+            const listEl = document.getElementById('secondHandDealsList');
+            const saveShBtn = document.getElementById('btnSaveSecondHandDiff');
+            if (saveShBtn) saveShBtn.classList.add('hidden');
+            if (titleEl) {
+                titleEl.textContent = `♻️ מחפש מודעות יד 2 אמיתיות עבור "${title}"...`;
+            }
+            if (card) card.classList.remove('hidden');
+
+            const liveSecondHand = await fetchLiveStoreOffers(`${title} יד 2`, newPrice, '');
+            if (liveSecondHand && Array.isArray(liveSecondHand.offers) && liveSecondHand.offers.length > 0) {
+                const cheapestUsed = liveSecondHand.offers[0];
+                const realUsedPrice = Number(cheapestUsed.price || 0);
+                const realUsedSavings = Math.max(0, newPrice - realUsedPrice);
+                lastSecondHandCheck = { title, newPrice, estSecondHand: realUsedPrice, estSavings: realUsedSavings };
+                if (saveShBtn) saveShBtn.classList.toggle('hidden', realUsedSavings <= 0);
+                if (titleEl) {
+                    titleEl.textContent = `♻️ ${title} — חיסכון אמיתי ביד 2: ${realUsedSavings.toLocaleString()} ₪`;
+                }
+                if (listEl) {
+                    listEl.innerHTML = liveSecondHand.offers.map(o => {
+                        const p = Number(o.price || 0);
+                        const sav = Math.max(0, newPrice - p);
+                        return `
+                            <div class="p-3 rounded-2xl bg-slate-900/85 border border-emerald-400/35 flex items-center justify-between gap-2 text-xs">
+                                <div>
+                                    <div class="font-black text-white">${escapeHtml(o.title || o.storeName || title)}</div>
+                                    <div class="text-emerald-300 font-bold">מחיר בלוח: ${p.toLocaleString()} ₪ (חיסכון ${sav.toLocaleString()} ₪)</div>
+                                </div>
+                                <a href="${escapeHtml(o.productUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white font-black shrink-0">למודעה ›</a>
+                            </div>
+                        `;
+                    }).join('');
+                }
+                return;
+            }
+
+            if (titleEl) {
+                titleEl.textContent = `♻️ ${title} — חיפוש מודעות אמיתיות ביד 2`;
+            }
+            if (listEl) {
+                const deals = [
+                    { label: 'חיפוש מודעות יד 2 בגוגל', query: `${title} יד 2` },
+                    { label: 'חיפוש ב-Facebook Marketplace / קבוצות יד 2', query: `${title} יד 2 למכירה` }
+                ];
+                listEl.innerHTML = deals.map(d => `
+                    <div class="p-3 rounded-2xl bg-slate-900/85 border border-emerald-400/35 flex items-center justify-between gap-2 text-xs">
+                        <div>
+                            <div class="font-black text-white">${escapeHtml(d.label)}</div>
+                            <div class="text-emerald-300/85 font-semibold">בדיקת מודעות אמיתיות למוצר זה</div>
+                        </div>
+                        <a href="${escapeHtml(buildSafeSearchUrl(d.query, `${title} יד 2`))}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-300/60 text-emerald-200 font-black shrink-0">
+                            חפש מודעות ›
+                        </a>
+                    </div>
+                `).join('');
+            }
+        }
+        async function checkCartBundleDeals() {
+            const items = cartByCategory[activeCartCategory] || [];
+            const card = document.getElementById('cartBundleResultsCard');
+            const listEl = document.getElementById('cartBundleResultsList');
+            if (!card || !listEl) return;
+
+            if (items.length === 0) {
+                showCelebrationToast('🛒', 'הוסף לפחות מוצר אחד לסל קודם');
+                return;
+            }
+
+            card.classList.remove('hidden');
+            listEl.innerHTML = `<div class="text-xs text-cyan-200 text-center py-2">מחפש מחירים אמיתיים לפריטים בסל...</div>`;
+
+            const resolvedItems = await Promise.all(items.map(async item => {
+                const live = await fetchLiveStoreOffers(item.name, 10000000, '');
+                const topOffer = live && Array.isArray(live.offers) && live.offers.length > 0 ? live.offers[0] : null;
+                return { item, topOffer };
+            }));
+
+            const bundleQuery = items.map(i => i.name).join(' ');
+            listEl.innerHTML = resolvedItems.map(({ item, topOffer }) => `
+                <div class="p-2.5 rounded-xl bg-slate-900/90 border border-cyan-400/30 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                        <div class="font-bold text-white truncate">${escapeHtml(item.name)}</div>
+                        ${topOffer ? `<div class="text-emerald-300 font-extrabold text-[11px]">${escapeHtml(topOffer.storeName)} • ${Number(topOffer.price || 0).toLocaleString()} ₪</div>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <a href="${escapeHtml(topOffer?.productUrl || buildDirectStoreProductUrl('זאפ השוואת מחירים', item.name, ''))}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-600/85 text-white font-black">לעמוד המוצר ›</a>
+                        <a href="${escapeHtml(buildSafeSearchUrl(`${item.name} ${activeCartCategory}`, item.name))}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-300/50 text-cyan-200 font-black">
+                            חיפוש
+                        </a>
+                    </div>
+                </div>
+            `).join('') + `
+                <a href="${escapeHtml(buildSafeSearchUrl(bundleQuery, activeCartCategory))}" target="_blank" rel="noopener noreferrer" class="mt-1 py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs text-center">
+                    🔍 חפש את כל הסל בגוגל
+                </a>
+            `;
+        }
+
+        function openGalleryBgPicker() {
+            document.getElementById('galleryBgInput')?.click();
+        }
+
+        function handleGalleryBgChange(event) {
+            const file = event.target?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                if (typeof reader.result === 'string') {
+                    applyCustomGalleryBackground(reader.result);
+                    try { localStorage.setItem(GALLERY_BG_KEY, reader.result); } catch (err) {}
+                    showCelebrationToast('🖼️', 'הרקע מהגלריה הוגדר!');
+                }
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function applyCustomGalleryBackground(dataUrl) {
+            const customBackdrop = document.getElementById('customGalleryBackdrop');
+            const customScrim = document.getElementById('customGalleryScrim');
+            const restoreBtn = document.getElementById('btnRestoreDefaultBg');
+            const label = document.getElementById('settingsActiveBgLabel');
+            if (customBackdrop) {
+                customBackdrop.style.backgroundImage = `url("${dataUrl}")`;
+                customBackdrop.classList.remove('hidden');
+            }
+            if (customScrim) customScrim.classList.remove('hidden');
+            if (restoreBtn) restoreBtn.classList.remove('hidden');
+            if (label) label.textContent = '🖼️ רקע מותאם מהגלריה';
+        }
+
+        function restoreDefaultBackdrop() {
+            try { localStorage.removeItem(GALLERY_BG_KEY); } catch (err) {}
+            freshBgIndex = 0;
+            applyPresetBackdrop(BACKDROP_PRESETS[0]);
+            showCelebrationToast('🌊', 'הוחזר הרקע המקורי');
+        }
+
+        function initSavedBackdrop() {
+            try {
+                const savedBg = localStorage.getItem(GALLERY_BG_KEY);
+                if (savedBg) {
+                    applyCustomGalleryBackground(savedBg);
+                    return;
+                }
+            } catch (err) {}
+            applyPresetBackdrop(BACKDROP_PRESETS[0]);
+        }
+
+        function refreshAllUI() {
+            const goal = appData.goals[0] || { name: 'היעד שלי', emoji: '🎯', saved: 0, target: 1000 };
+            const saved = Math.max(0, Number(goal.saved || 0));
+            const target = Math.max(10, Number(goal.target || 1000));
+            const pct = Math.min(100, Math.max(0, Math.round((saved / target) * 100)));
+
+            const gEmoji = document.getElementById('primaryGoalEmoji');
+            const gName = document.getElementById('primaryGoalName');
+            const gSaved = document.getElementById('primaryGoalSaved');
+            const gTarget = document.getElementById('primaryGoalTarget');
+            const gPct = document.getElementById('primaryGoalPercent');
+            const gBar = document.getElementById('primaryGoalBar');
+
+            if (gEmoji) gEmoji.textContent = goal.emoji || '🎯';
+            if (gName) gName.textContent = goal.name || 'היעד שלי';
+            if (gSaved) gSaved.textContent = `${saved.toLocaleString()} ₪`;
+            if (gTarget) gTarget.textContent = `${target.toLocaleString()} ₪`;
+            if (gPct) gPct.textContent = `${pct}%`;
+            if (gBar) gBar.style.width = `${pct}%`;
+
+            // הפעלת מסיבת יום הולדת / תותח קונפטי פעם אחת לכל השלמת יעד
+            const goalSig = `${goal.id || 'goal_1'}:${target}:${saved >= target ? 'done' : 'open'}`;
+            if (saved >= target && lastCelebratedGoalSig !== goalSig) {
+                lastCelebratedGoalSig = goalSig;
+                triggerGoalPartyCannon(goal.name, saved, target);
+            } else if (saved < target && lastCelebratedGoalSig.startsWith(`${goal.id || 'goal_1'}:${target}:`)) {
+                lastCelebratedGoalSig = '';
+            }
+
+            const fName = document.getElementById('freeGoalNameInput');
+            const fEmoji = document.getElementById('freeGoalEmojiInput');
+            const fSaved = document.getElementById('freeGoalSavedInput');
+            const fTarget = document.getElementById('freeGoalTargetInput');
+            if (fName && document.activeElement !== fName) fName.value = goal.name || '';
+            if (fEmoji && document.activeElement !== fEmoji) fEmoji.value = goal.emoji || '🎯';
+            if (fSaved && document.activeElement !== fSaved) fSaved.value = String(saved);
+            if (fTarget && document.activeElement !== fTarget) fTarget.value = String(target);
+
+            const histEl = document.getElementById('historyItemsContainer');
+            if (histEl) {
+                if (!Array.isArray(appData.history) || appData.history.length === 0) {
+                    histEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-4">עדיין אין פעולות בהיסטוריה.</div>`;
+                } else {
+                    histEl.innerHTML = appData.history.map(item => `
+                        <div class="p-3 rounded-2xl bg-slate-950/75 border border-cyan-400/20 flex items-center justify-between gap-3 text-xs">
+                            <div class="min-w-0">
+                                <div class="font-black text-white truncate">${escapeHtml(item.title)}</div>
+                                <div class="text-slate-400 mt-0.5">${escapeHtml(item.actionLabel)} • ${escapeHtml(item.timestamp || '')}</div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-black shrink-0">
+                                +${Number(item.savedAmount || 0).toLocaleString()} ₪
+                            </span>
+                        </div>
+                    `).join('');
+                }
+            }
+        }
+
+        initSavedBackdrop();
+        refreshAllUI();
+        renderAllCommunityFeeds();
+    </script>
+</body>
+</html>
